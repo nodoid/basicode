@@ -8,11 +8,11 @@ F5 run hook.
 
 ```powershell
 # From an elevated or normal developer prompt
-BasiCode4.VisualStudio.vsix
+dist\BasiCode4-VisualStudio-1.0.0.vsix
 ```
 
 or double-click the `.vsix` file. Supported products: Visual Studio 2022 Community, Professional
-and Enterprise (17.x).
+and Enterprise (17.x), and Visual Studio 2026 (18.x).
 
 ## What it registers
 
