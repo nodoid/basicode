@@ -1,0 +1,151 @@
+{
+  "name": "basicode4",
+  "displayName": "BasiCode4",
+  "description": "BASICODE-3 language support with legacy-safe save checking and F5 debugging",
+  "version": "1.0.0",
+  "publisher": "basicode4",
+  "license": "MIT",
+  "engines": {
+    "vscode": "^1.85.0"
+  },
+  "categories": [
+    "Programming Languages",
+    "Debuggers"
+  ],
+  "keywords": [
+    "basicode",
+    "basic",
+    "retro",
+    "debugger"
+  ],
+  "activationEvents": [
+    "onLanguage:basicode",
+    "onDebugResolve:basicode"
+  ],
+  "main": "./extension.js",
+  "contributes": {
+    "languages": [
+      {
+        "id": "basicode",
+        "aliases": [
+          "BASICODE",
+          "BASICODE-3"
+        ],
+        "extensions": [
+          ".bas",
+          ".bascode"
+        ],
+        "configuration": "./language-configuration.json"
+      }
+    ],
+    "grammars": [
+      {
+        "language": "basicode",
+        "scopeName": "source.basicode",
+        "path": "./syntaxes/basicode.tmLanguage.json"
+      }
+    ],
+    "snippets": [
+      {
+        "language": "basicode",
+        "path": "./snippets/basicode.json"
+      }
+    ],
+    "commands": [
+      {
+        "command": "basiCode4.runFile",
+        "title": "BASICODE: Run File"
+      },
+      {
+        "command": "basiCode4.checkFile",
+        "title": "BASICODE: Check File"
+      }
+    ],
+    "debuggers": [
+      {
+        "type": "basicode",
+        "label": "BASICODE",
+        "languages": [
+          "basicode"
+        ],
+        "configurationAttributes": {
+          "launch": {
+            "required": [
+              "program"
+            ],
+            "properties": {
+              "program": {
+                "type": "string",
+                "description": "BASICODE program to debug",
+                "default": "${file}"
+              },
+              "stopOnEntry": {
+                "type": "boolean",
+                "description": "Pause on the header line before execution",
+                "default": true
+              },
+              "input": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "Lines fed to INPUT statements while debugging",
+                "default": []
+              },
+              "maxSteps": {
+                "type": "integer",
+                "description": "Maximum executed statements before aborting",
+                "default": 10000000
+              }
+            }
+          }
+        },
+        "initialConfigurations": [
+          {
+            "type": "basicode",
+            "request": "launch",
+            "name": "Run BASICODE program",
+            "program": "${file}",
+            "stopOnEntry": true
+          }
+        ],
+        "configurationSnippets": [
+          {
+            "label": "BASICODE: Launch program",
+            "description": "Run and debug the active BASICODE file",
+            "body": {
+              "type": "basicode",
+              "request": "launch",
+              "name": "Run BASICODE program",
+              "program": "${file}",
+              "stopOnEntry": true
+            }
+          }
+        ]
+      }
+    ],
+    "configuration": {
+      "title": "BasiCode4",
+      "properties": {
+        "basiCode4.cliPath": {
+          "type": "string",
+          "default": "basicode",
+          "description": "Path to the basicode executable, or to BasiCode4.Cli.dll (invoked with dotnet)."
+        },
+        "basiCode4.checkOnSave": {
+          "type": "boolean",
+          "default": true,
+          "description": "Report BASICODE-3 portability diagnostics after saving."
+        },
+        "basiCode4.formatOnSave": {
+          "type": "boolean",
+          "default": true,
+          "description": "Rewrite the document in canonical BASICODE form before saving so it stays loadable on classic machines."
+        }
+      }
+    }
+  },
+  "scripts": {
+    "package": "npx @vscode/vsce package --no-dependencies"
+  }
+}

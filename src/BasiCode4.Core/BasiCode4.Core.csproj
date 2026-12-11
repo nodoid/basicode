@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>BasiCode4.Core</RootNamespace>
+    <AssemblyName>BasiCode4.Core</AssemblyName>
+  </PropertyGroup>
+</Project>

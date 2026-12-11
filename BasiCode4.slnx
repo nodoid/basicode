@@ -1,0 +1,9 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/BasiCode4.Core/BasiCode4.Core.csproj" />
+    <Project Path="src/BasiCode4.Cli/BasiCode4.Cli.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/BasiCode4.Tests/BasiCode4.Tests.csproj" />
+  </Folder>
+</Solution>

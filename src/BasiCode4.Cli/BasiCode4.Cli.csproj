@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <RootNamespace>BasiCode4.Cli</RootNamespace>
+    <AssemblyName>basicode</AssemblyName>
+    <Version>1.0.0</Version>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../BasiCode4.Core/BasiCode4.Core.csproj" />
+  </ItemGroup>
+</Project>

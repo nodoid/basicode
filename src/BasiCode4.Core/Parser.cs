@@ -1,0 +1,733 @@
+namespace BasiCode4.Core;
+
+/// <summary>
+/// Recursive-descent parser for the BASICODE-3 statement subset.
+/// </summary>
+public sealed class Parser
+{
+    private readonly IReadOnlyList<Token> _tokens;
+    private readonly DiagnosticBag _diagnostics;
+    private readonly int _lineNumber;
+    private int _index;
+
+    private Parser(IReadOnlyList<Token> tokens, DiagnosticBag diagnostics, int lineNumber)
+    {
+        _tokens = tokens;
+        _diagnostics = diagnostics;
+        _lineNumber = lineNumber;
+    }
+
+    private Token Current => _tokens[_index];
+
+    private Token Peek(int offset) => _tokens[Math.Min(_index + offset, _tokens.Count - 1)];
+
+    public static IReadOnlyList<Statement> ParseLine(string content, int lineNumber, int contentColumn, DiagnosticBag diagnostics)
+    {
+        var tokens = Lexer.Tokenize(content, contentColumn, lineNumber, diagnostics);
+        var parser = new Parser(tokens, diagnostics, lineNumber);
+        return parser.ParseStatementList();
+    }
+
+    private List<Statement> ParseStatementList()
+    {
+        var statements = new List<Statement>();
+        while (Current.Type != TokenType.EndOfLine)
+        {
+            if (Current.Type == TokenType.Colon)
+            {
+                _index++;
+                continue;
+            }
+
+            try
+            {
+                statements.Add(ParseStatement());
+            }
+            catch (ParseFailure failure)
+            {
+                _diagnostics.Error(failure.Code, failure.Message, _lineNumber, failure.Column);
+                SkipToEndOfStatement();
+            }
+
+            if (Current.Type == TokenType.Colon)
+            {
+                _index++;
+            }
+            else
+            {
+                break;
+            }
+        }
+
+        if (Current.Type != TokenType.EndOfLine)
+        {
+            _diagnostics.Error("BC1003", $"Unexpected token '{Current.Text}' after statement", _lineNumber, Current.Column);
+            while (Current.Type != TokenType.EndOfLine)
+            {
+                _index++;
+            }
+        }
+
+        return statements;
+    }
+
+    private Statement ParseStatement()
+    {
+        if (Current.Type == TokenType.Keyword)
+        {
+            switch (Current.Text)
+            {
+                case "PRINT":
+                    return ParsePrint();
+                case "INPUT":
+                    return ParseInput();
+                case "GOTO":
+                    _index++;
+                    return new GotoStatement(ParseLineNumber());
+                case "GOSUB":
+                    _index++;
+                    return new GosubStatement(ParseLineNumber());
+                case "RETURN":
+                    _index++;
+                    return new ReturnStatement();
+                case "IF":
+                    return ParseIf();
+                case "FOR":
+                    return ParseFor();
+                case "NEXT":
+                    return ParseNext();
+                case "REM":
+                    return ParseRem();
+                case "END":
+                    _index++;
+                    return new EndStatement();
+                case "STOP":
+                    _index++;
+                    return new StopStatement();
+                case "RUN":
+                    _index++;
+                    return new RunStatement();
+                case "DIM":
+                    return ParseDim();
+                case "READ":
+                    return ParseRead();
+                case "DATA":
+                    return ParseData();
+                case "RESTORE":
+                    _index++;
+                    return new RestoreStatement();
+                case "ON":
+                    return ParseOn();
+                case "DEF":
+                    return ParseDef();
+                case "LET":
+                    _index++;
+                    return ParseAssignment();
+            }
+        }
+
+        if (Current.Type == TokenType.Identifier)
+        {
+            return ParseAssignment();
+        }
+
+        throw Fail("Expected a statement", Current.Column);
+    }
+
+    private Statement ParseAssignment()
+    {
+        var (name, isString) = ParseVariable();
+        IReadOnlyList<Expr>? indices = null;
+        if (Current.Type == TokenType.LeftParen)
+        {
+            indices = ParseIndexList();
+        }
+
+        ExpectOperator("=");
+        var value = ParseExpression();
+        return new LetStatement(name, isString, indices, value);
+    }
+
+    private Statement ParsePrint()
+    {
+        _index++;
+        var items = new List<PrintItem>();
+        var newLine = true;
+
+        while (Current.Type != TokenType.EndOfLine && Current.Type != TokenType.Colon)
+        {
+            if (Current.Type == TokenType.Keyword && Current.Text == "TAB")
+            {
+                _index++;
+                Expect(TokenType.LeftParen, "Expected '(' after TAB");
+                var column = ParseExpression();
+                Expect(TokenType.RightParen, "Expected ')' after TAB argument");
+                items.Add(new PrintItem(column, true));
+            }
+            else
+            {
+                items.Add(new PrintItem(ParseExpression(), false));
+            }
+
+            if (Current.Type == TokenType.Semicolon)
+            {
+                _index++;
+                if (Current.Type == TokenType.EndOfLine || Current.Type == TokenType.Colon)
+                {
+                    newLine = false;
+                }
+            }
+            else if (Current.Type == TokenType.Comma)
+            {
+                throw Fail("BASICODE PRINT uses ';' as separator, not ','", Current.Column);
+            }
+            else
+            {
+                break;
+            }
+        }
+
+        return new PrintStatement(items, newLine);
+    }
+
+    private Statement ParseInput()
+    {
+        _index++;
+        string? prompt = null;
+        if (Current.Type == TokenType.String)
+        {
+            prompt = Current.Text;
+            _index++;
+            Expect(TokenType.Semicolon, "Expected ';' after INPUT prompt");
+        }
+
+        var (name, isString) = ParseVariable();
+        return new InputStatement(prompt, name, isString);
+    }
+
+    private Statement ParseIf()
+    {
+        _index++;
+        var condition = ParseExpression();
+        ExpectKeyword("THEN");
+
+        if (Current.Type == TokenType.Number)
+        {
+            return new IfStatement(condition, ParseLineNumber(), []);
+        }
+
+        var body = ParseStatementList();
+        if (body.Count == 0)
+        {
+            throw Fail("IF THEN requires a statement or a line number", Current.Column);
+        }
+
+        return new IfStatement(condition, null, body);
+    }
+
+    private Statement ParseFor()
+    {
+        _index++;
+        var (name, isString) = ParseVariable();
+        if (isString)
+        {
+            throw Fail("FOR variable must be numeric", Current.Column);
+        }
+
+        ExpectOperator("=");
+        var from = ParseExpression();
+        ExpectKeyword("TO");
+        var to = ParseExpression();
+        Expr? step = null;
+        if (Current.Type == TokenType.Keyword && Current.Text == "STEP")
+        {
+            _index++;
+            step = ParseExpression();
+        }
+
+        return new ForStatement(name, from, to, step);
+    }
+
+    private Statement ParseNext()
+    {
+        _index++;
+        string? name = null;
+        if (Current.Type == TokenType.Identifier)
+        {
+            (name, _) = ParseVariable();
+        }
+
+        return new NextStatement(name);
+    }
+
+    private Statement ParseRem()
+    {
+        var text = string.Empty;
+        if (Peek(1).Type == TokenType.RemText)
+        {
+            text = Peek(1).Text;
+        }
+
+        _index = _tokens.Count - 1;
+        return new RemStatement(text);
+    }
+
+    private Statement ParseDim()
+    {
+        _index++;
+        var arrays = new List<ArrayDimension>();
+        do
+        {
+            if (Current.Type == TokenType.Comma)
+            {
+                _index++;
+            }
+
+            var (name, isString) = ParseVariable();
+            Expect(TokenType.LeftParen, "Expected '(' in DIM");
+            var bounds = new List<Expr>();
+            do
+            {
+                if (Current.Type == TokenType.Comma)
+                {
+                    _index++;
+                }
+
+                bounds.Add(ParseExpression());
+            }
+            while (Current.Type == TokenType.Comma);
+
+            Expect(TokenType.RightParen, "Expected ')' in DIM");
+            arrays.Add(new ArrayDimension(name, isString, bounds));
+        }
+        while (Current.Type == TokenType.Comma);
+
+        return new DimStatement(arrays);
+    }
+
+    private Statement ParseRead()
+    {
+        _index++;
+        var targets = new List<ReadTarget>();
+        do
+        {
+            if (Current.Type == TokenType.Comma)
+            {
+                _index++;
+            }
+
+            var (name, isString) = ParseVariable();
+            IReadOnlyList<Expr>? indices = null;
+            if (Current.Type == TokenType.LeftParen)
+            {
+                indices = ParseIndexList();
+            }
+
+            targets.Add(new ReadTarget(name, isString, indices));
+        }
+        while (Current.Type == TokenType.Comma);
+
+        return new ReadStatement(targets);
+    }
+
+    private Statement ParseData()
+    {
+        var text = Peek(1).Type == TokenType.DataText ? Peek(1).Text : string.Empty;
+        _index = _tokens.Count - 1;
+        return new DataStatement(ParseDataValues(text));
+    }
+
+    private List<Value> ParseDataValues(string text)
+    {
+        var values = new List<Value>();
+        if (text.Length == 0)
+        {
+            return values;
+        }
+
+        var parts = new List<string>();
+        var start = 0;
+        var inQuote = false;
+        for (var i = 0; i < text.Length; i++)
+        {
+            if (text[i] == '"')
+            {
+                inQuote = !inQuote;
+            }
+            else if (text[i] == ',' && !inQuote)
+            {
+                parts.Add(text[start..i]);
+                start = i + 1;
+            }
+        }
+
+        parts.Add(text[start..]);
+
+        foreach (var raw in parts)
+        {
+            var part = raw.Trim();
+            if (part.Length >= 2 && part[0] == '"' && part[^1] == '"')
+            {
+                values.Add(Value.FromText(part[1..^1]));
+            }
+            else if (NumberText.TryParse(part, out var number))
+            {
+                values.Add(Value.FromNumber(number));
+            }
+            else
+            {
+                values.Add(Value.FromText(part));
+            }
+        }
+
+        return values;
+    }
+
+    private Statement ParseOn()
+    {
+        _index++;
+        var selector = ParseExpression();
+        if (Current.Type != TokenType.Keyword || (Current.Text != "GOTO" && Current.Text != "GOSUB"))
+        {
+            throw Fail("Expected GOTO or GOSUB after ON expression", Current.Column);
+        }
+
+        var isGosub = Current.Text == "GOSUB";
+        _index++;
+        var targets = new List<int>();
+        do
+        {
+            if (Current.Type == TokenType.Comma)
+            {
+                _index++;
+            }
+
+            targets.Add(ReadLineNumberToken());
+        }
+        while (Current.Type == TokenType.Comma);
+
+        return new OnStatement(selector, isGosub, targets);
+    }
+
+    private Statement ParseDef()
+    {
+        _index++;
+        var name = ParseFunctionName();
+        Expect(TokenType.LeftParen, "Expected '(' after function name");
+        var (parameter, isString) = ParseVariable();
+        if (isString)
+        {
+            throw Fail("DEF FN parameter must be numeric", Current.Column);
+        }
+
+        Expect(TokenType.RightParen, "Expected ')' after parameter");
+        ExpectOperator("=");
+        var body = ParseExpression();
+        return new DefFnStatement(name, parameter, body);
+    }
+
+    private string ParseFunctionName()
+    {
+        if (Current.Type != TokenType.Identifier)
+        {
+            throw Fail("Expected a function name after DEF", Current.Column);
+        }
+
+        // Accept both "DEF FNA(X)" and the spaced form "DEF FN A(X)".
+        var name = Current.Text;
+        _index++;
+        if (name == "FN" && Current.Type == TokenType.Identifier)
+        {
+            name += Current.Text;
+            _index++;
+        }
+
+        return name.TrimEnd('$');
+    }
+
+    private (string Name, bool IsString) ParseVariable()
+    {
+        if (Current.Type != TokenType.Identifier)
+        {
+            throw Fail($"Expected a variable name but found '{Current.Text}'", Current.Column);
+        }
+
+        var text = Current.Text;
+        _index++;
+        var isString = text.EndsWith('$');
+        var name = isString ? text[..^1] : text;
+        return (name, isString);
+    }
+
+    private int ParseLineNumber() => ReadLineNumberToken();
+
+    private int ReadLineNumberToken()
+    {
+        if (Current.Type != TokenType.Number)
+        {
+            throw Fail("Expected a line number", Current.Column);
+        }
+
+        var value = Current.NumberValue;
+        if (value != Math.Truncate(value) || value < 1 || value > 32767)
+        {
+            throw Fail("Line number must be a whole number between 1 and 32767", Current.Column);
+        }
+
+        _index++;
+        return (int)value;
+    }
+
+    private IReadOnlyList<Expr> ParseIndexList()
+    {
+        Expect(TokenType.LeftParen, "Expected '('");
+        var indices = new List<Expr>();
+        do
+        {
+            if (Current.Type == TokenType.Comma)
+            {
+                _index++;
+            }
+
+            indices.Add(ParseExpression());
+        }
+        while (Current.Type == TokenType.Comma);
+
+        Expect(TokenType.RightParen, "Expected ')'");
+        return indices;
+    }
+
+    private Expr ParseExpression() => ParseOr();
+
+    private Expr ParseOr()
+    {
+        var left = ParseAnd();
+        while (Current.Type == TokenType.Keyword && Current.Text == "OR")
+        {
+            _index++;
+            left = new BinaryExpr(BinaryOperator.Or, left, ParseAnd());
+        }
+
+        return left;
+    }
+
+    private Expr ParseAnd()
+    {
+        var left = ParseNot();
+        while (Current.Type == TokenType.Keyword && Current.Text == "AND")
+        {
+            _index++;
+            left = new BinaryExpr(BinaryOperator.And, left, ParseNot());
+        }
+
+        return left;
+    }
+
+    private Expr ParseNot()
+    {
+        if (Current.Type == TokenType.Keyword && Current.Text == "NOT")
+        {
+            _index++;
+            return new UnaryExpr(UnaryOperator.Not, ParseNot());
+        }
+
+        return ParseComparison();
+    }
+
+    private Expr ParseComparison()
+    {
+        var left = ParseAdditive();
+        if (Current.Type != TokenType.Operator ||
+            (Current.Text != "=" && Current.Text != "<>" && Current.Text != "<" && Current.Text != ">" &&
+             Current.Text != "<=" && Current.Text != ">="))
+        {
+            return left;
+        }
+
+        var op = Current.Text == "<>" ? BinaryOperator.NotEqual
+            : Current.Text == "<" ? BinaryOperator.Less
+            : Current.Text == ">" ? BinaryOperator.Greater
+            : Current.Text == "<=" ? BinaryOperator.LessOrEqual
+            : Current.Text == ">=" ? BinaryOperator.GreaterOrEqual
+            : BinaryOperator.Equal;
+        _index++;
+        return new BinaryExpr(op, left, ParseAdditive());
+    }
+
+    private Expr ParseAdditive()
+    {
+        var left = ParseMultiplicative();
+        while (Current.Type == TokenType.Operator && (Current.Text == "+" || Current.Text == "-"))
+        {
+            var op = Current.Text == "+" ? BinaryOperator.Add : BinaryOperator.Subtract;
+            _index++;
+            left = new BinaryExpr(op, left, ParseMultiplicative());
+        }
+
+        return left;
+    }
+
+    private Expr ParseMultiplicative()
+    {
+        var left = ParsePower();
+        while (Current.Type == TokenType.Operator && (Current.Text == "*" || Current.Text == "/"))
+        {
+            var op = Current.Text == "*" ? BinaryOperator.Multiply : BinaryOperator.Divide;
+            _index++;
+            left = new BinaryExpr(op, left, ParsePower());
+        }
+
+        return left;
+    }
+
+    private Expr ParsePower()
+    {
+        var left = ParseUnary();
+        if (Current.Type == TokenType.Operator && Current.Text == "^")
+        {
+            _index++;
+            return new BinaryExpr(BinaryOperator.Power, left, ParsePower());
+        }
+
+        return left;
+    }
+
+    private Expr ParseUnary()
+    {
+        if (Current.Type == TokenType.Operator && (Current.Text == "-" || Current.Text == "+"))
+        {
+            var op = Current.Text == "-" ? UnaryOperator.Negate : UnaryOperator.Plus;
+            _index++;
+            return new UnaryExpr(op, ParseUnary());
+        }
+
+        return ParsePrimary();
+    }
+
+    private Expr ParsePrimary()
+    {
+        var token = Current;
+        switch (token.Type)
+        {
+            case TokenType.Number:
+                _index++;
+                return new NumberExpr(token.NumberValue);
+            case TokenType.String:
+                _index++;
+                return new StringExpr(token.Text);
+            case TokenType.LeftParen:
+                _index++;
+                var inner = ParseExpression();
+                Expect(TokenType.RightParen, "Expected ')'");
+                return inner;
+            case TokenType.Keyword when BasicodeVocabulary.Functions.Contains(token.Text):
+                return ParseCall(token.Text);
+            case TokenType.Identifier:
+                _index++;
+                if (Current.Type == TokenType.LeftParen)
+                {
+                    if (token.Text.StartsWith("FN", StringComparison.Ordinal))
+                    {
+                        _index--;
+                        return ParseCall(token.Text);
+                    }
+
+                    var indices = ParseIndexList();
+                    var arrayIsString = token.Text.EndsWith('$');
+                    return new ArrayExpr(
+                        arrayIsString ? token.Text[..^1] : token.Text,
+                        arrayIsString,
+                        indices);
+                }
+
+                var isString = token.Text.EndsWith('$');
+                return new VariableExpr(isString ? token.Text[..^1] : token.Text, isString);
+            default:
+                throw Fail($"Expected an expression but found '{token.Text}'", token.Column);
+        }
+    }
+
+    private Expr ParseCall(string name)
+    {
+        var token = Current;
+        _index++;
+        Expect(TokenType.LeftParen, "Expected '(' after function name");
+        var arguments = new List<Expr>();
+        if (Current.Type != TokenType.RightParen)
+        {
+            do
+            {
+                if (Current.Type == TokenType.Comma)
+                {
+                    _index++;
+                }
+
+                arguments.Add(ParseExpression());
+            }
+            while (Current.Type == TokenType.Comma);
+        }
+
+        Expect(TokenType.RightParen, "Expected ')' after function arguments");
+
+        var expected = name is "LEFT$" or "RIGHT$" ? 2 : name == "MID$" ? -1 : 1;
+
+        if (expected > 0 && arguments.Count != expected)
+        {
+            throw Fail($"Function {name} expects {expected} argument(s) but got {arguments.Count}", token.Column);
+        }
+
+        if (name == "MID$" && arguments.Count is not (2 or 3))
+        {
+            throw Fail("Function MID$ expects 2 or 3 arguments", token.Column);
+        }
+
+        return new CallExpr(name, arguments);
+    }
+
+    private void Expect(TokenType type, string message)
+    {
+        if (Current.Type != type)
+        {
+            throw Fail(message, Current.Column);
+        }
+
+        _index++;
+    }
+
+    private void ExpectKeyword(string keyword)
+    {
+        if (Current.Type != TokenType.Keyword || Current.Text != keyword)
+        {
+            throw Fail($"Expected '{keyword}'", Current.Column);
+        }
+
+        _index++;
+    }
+
+    private void ExpectOperator(string symbol)
+    {
+        if (Current.Type != TokenType.Operator || Current.Text != symbol)
+        {
+            throw Fail($"Expected '{symbol}'", Current.Column);
+        }
+
+        _index++;
+    }
+
+    private void SkipToEndOfStatement()
+    {
+        while (Current.Type != TokenType.EndOfLine && Current.Type != TokenType.Colon)
+        {
+            _index++;
+        }
+    }
+
+    private ParseFailure Fail(string message, int column) => new("BC1004", message, column);
+
+    private sealed class ParseFailure(string code, string message, int column) : Exception(message)
+    {
+        public string Code { get; } = code;
+
+        public int Column { get; } = column;
+    }
+}

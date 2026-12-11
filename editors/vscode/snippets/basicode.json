@@ -1,0 +1,43 @@
+{
+  "BASICODE header": {
+    "prefix": "basicode",
+    "body": [
+      "1000 A=1000: GOTO 20: REM ${1:PROGRAM NAME}",
+      "1010 ${2:PRINT \"HELLO\"}",
+      "1020 GOTO 950"
+    ],
+    "description": "Portable BASICODE-3 program skeleton"
+  },
+  "FOR loop": {
+    "prefix": "for",
+    "body": [
+      "FOR ${1:I} = ${2:1} TO ${3:10}",
+      "${4:PRINT ${1:I}}",
+      "NEXT ${1:I}"
+    ],
+    "description": "BASICODE FOR/NEXT loop"
+  },
+  "IF block": {
+    "prefix": "if",
+    "body": [
+      "IF ${1:CONDITION} THEN ${2:PRINT \"YES\"}"
+    ],
+    "description": "BASICODE IF statement"
+  },
+  "INPUT": {
+    "prefix": "input",
+    "body": [
+      "INPUT \"${1:PROMPT}\"; ${2:A$}"
+    ],
+    "description": "BASICODE INPUT with prompt"
+  },
+  "DATA/READ": {
+    "prefix": "data",
+    "body": [
+      "READ ${1:A}",
+      "IF ${2:A} = -1 THEN GOTO 950",
+      "DATA ${3:1, 2, 3, -1}"
+    ],
+    "description": "READ a DATA list"
+  }
+}

@@ -1,0 +1,30 @@
+# Build output
+bin/
+obj/
+[Bb]in/
+[Oo]bj/
+*.user
+*.suo
+*.nupkg
+TestResults/
+coverage*.xml
+coverage*.json
+coverage*.info
+dist/cli/
+
+# Toolchains and packages downloaded while building
+tools/
+.gradle/
+.gradle-cache/
+node_modules/
+editors/rider/build/
+editors/rider/.intellijPlatform/
+editors/visualstudio/**/bin/
+editors/visualstudio/**/obj/
+
+# Editor and OS noise
+.vs/
+.vscode-test/
+.idea/
+.DS_Store
+*.swp

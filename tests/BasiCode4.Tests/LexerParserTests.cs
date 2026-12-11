@@ -1,0 +1,320 @@
+using BasiCode4.Core;
+
+namespace BasiCode4.Tests;
+
+public class LexerParserTests
+{
+    private static List<Token> Lex(string text)
+    {
+        var bag = new DiagnosticBag();
+        return Lexer.Tokenize(text, 1, 1000, bag);
+    }
+
+    private static IReadOnlyList<Statement> Parse(string text, out DiagnosticBag bag, int line = 1000)
+    {
+        bag = new DiagnosticBag();
+        return Parser.ParseLine(text, line, 1, bag);
+    }
+
+    [Fact]
+    public void LexesKeywordsNumbersStringsAndOperators()
+    {
+        var tokens = Lex("PRINT A1$ ; 12.5 <= B <> \"HI\" + 2 ^ 3");
+        Assert.Contains(tokens, t => t.Type == TokenType.Keyword && t.Text == "PRINT");
+        Assert.Contains(tokens, t => t.Type == TokenType.Identifier && t.Text == "A1$");
+        Assert.Contains(tokens, t => t.Type == TokenType.Number && t.NumberValue == 12.5);
+        Assert.Contains(tokens, t => t.Type == TokenType.Operator && t.Text == "<=");
+        Assert.Contains(tokens, t => t.Type == TokenType.Operator && t.Text == "<>");
+        Assert.Contains(tokens, t => t.Type == TokenType.String && t.Text == "HI");
+        Assert.Contains(tokens, t => t.Type == TokenType.Operator && t.Text == "^");
+        Assert.Equal(TokenType.EndOfLine, tokens[^1].Type);
+    }
+
+    [Theory]
+    [InlineData("<", "<")]
+    [InlineData(">", ">")]
+    [InlineData("=", "=")]
+    [InlineData("<=", "<=")]
+    [InlineData(">=", ">=")]
+    [InlineData("<>", "<>")]
+    [InlineData("+", "+")]
+    [InlineData("-", "-")]
+    [InlineData("*", "*")]
+    [InlineData("/", "/")]
+    [InlineData("^", "^")]
+    public void LexesAllOperators(string input, string expected)
+    {
+        var tokens = Lex(input);
+        Assert.Equal(TokenType.Operator, tokens[0].Type);
+        Assert.Equal(expected, tokens[0].Text);
+    }
+
+    [Fact]
+    public void LexesRemainderOfRemAndData()
+    {
+        var rem = Lex("REM HELLO: WORLD");
+        Assert.Equal(TokenType.Keyword, rem[0].Type);
+        Assert.Equal(TokenType.RemText, rem[1].Type);
+        Assert.Equal("HELLO: WORLD", rem[1].Text);
+
+        var data = Lex("DATA 1,\"A\",B");
+        Assert.Equal(TokenType.DataText, data[1].Type);
+        Assert.Equal("1,\"A\",B", data[1].Text);
+    }
+
+    [Fact]
+    public void ReportsUnterminatedStringAndUnknownCharacters()
+    {
+        var bag = new DiagnosticBag();
+        var tokens = Lexer.Tokenize("PRINT \"ABC", 1, 10, bag);
+        Assert.Equal("BC1001", bag.Items[0].Code);
+        Assert.Equal(TokenType.String, tokens[1].Type);
+
+        var unknown = new DiagnosticBag();
+        Lexer.Tokenize("PRINT @", 1, 10, unknown);
+        Assert.Contains(unknown.Items, d => d.Code == "BC1002");
+    }
+
+    [Fact]
+    public void ParsesAssignmentsWithAndWithoutLet()
+    {
+        var statements = Parse("LET A = 1", out var bag);
+        Assert.Empty(bag.Items);
+        var let = Assert.IsType<LetStatement>(statements[0]);
+        Assert.Equal("A", let.Name);
+        Assert.False(let.IsString);
+
+        var plain = Assert.IsType<LetStatement>(Parse("B$ = \"X\"", out _)[0]);
+        Assert.Equal("B", plain.Name);
+        Assert.True(plain.IsString);
+
+        var array = Assert.IsType<LetStatement>(Parse("C(1, 2) = 3", out _)[0]);
+        Assert.NotNull(array.Indices);
+        Assert.Equal(2, array.Indices!.Count);
+    }
+
+    [Fact]
+    public void ParsesPrintForms()
+    {
+        var empty = Assert.IsType<PrintStatement>(Parse("PRINT", out _)[0]);
+        Assert.Empty(empty.Items);
+        Assert.True(empty.NewLine);
+
+        var suppressed = Assert.IsType<PrintStatement>(Parse("PRINT 1; 2;", out _)[0]);
+        Assert.Equal(2, suppressed.Items.Count);
+        Assert.False(suppressed.NewLine);
+
+        var tab = Assert.IsType<PrintStatement>(Parse("PRINT TAB(5); A", out _)[0]);
+        Assert.True(tab.Items[0].IsTab);
+
+        var comma = Parse("PRINT 1, 2", out var bag);
+        Assert.Empty(comma);
+        Assert.Contains(bag.Items, d => d.Code == "BC1004");
+    }
+
+    [Fact]
+    public void ParsesInputForms()
+    {
+        var plain = Assert.IsType<InputStatement>(Parse("INPUT A$", out _)[0]);
+        Assert.Null(plain.Prompt);
+        Assert.True(plain.IsString);
+
+        var prompt = Assert.IsType<InputStatement>(Parse("INPUT \"NAME\"; A$", out _)[0]);
+        Assert.Equal("NAME", prompt.Prompt);
+    }
+
+    [Fact]
+    public void ParsesControlFlowStatements()
+    {
+        Assert.Equal(100, Assert.IsType<GotoStatement>(Parse("GOTO 100", out _)[0]).TargetLine);
+        Assert.Equal(200, Assert.IsType<GosubStatement>(Parse("GOSUB 200", out _)[0]).TargetLine);
+        Assert.IsType<ReturnStatement>(Parse("RETURN", out _)[0]);
+        Assert.IsType<EndStatement>(Parse("END", out _)[0]);
+        Assert.IsType<StopStatement>(Parse("STOP", out _)[0]);
+        Assert.IsType<RunStatement>(Parse("RUN", out _)[0]);
+        Assert.IsType<RestoreStatement>(Parse("RESTORE", out _)[0]);
+
+        var jump = Assert.IsType<IfStatement>(Parse("IF A > 1 THEN 200", out _)[0]);
+        Assert.Equal(200, jump.TargetLine);
+
+        var body = Assert.IsType<IfStatement>(Parse("IF A THEN PRINT 1: PRINT 2", out _)[0]);
+        Assert.Null(body.TargetLine);
+        Assert.Equal(2, body.Body.Count);
+
+        var onGoto = Assert.IsType<OnStatement>(Parse("ON A GOTO 100, 200", out _)[0]);
+        Assert.False(onGoto.IsGosub);
+        Assert.Equal(2, onGoto.Targets.Count);
+
+        var onGosub = Assert.IsType<OnStatement>(Parse("ON 1 GOSUB 300", out _)[0]);
+        Assert.True(onGosub.IsGosub);
+    }
+
+    [Fact]
+    public void ParsesLoops()
+    {
+        var loop = Assert.IsType<ForStatement>(Parse("FOR I = 1 TO 10 STEP 2", out _)[0]);
+        Assert.Equal("I", loop.Name);
+        Assert.NotNull(loop.Step);
+
+        var plain = Assert.IsType<ForStatement>(Parse("FOR J = 1 TO 2", out _)[0]);
+        Assert.Null(plain.Step);
+
+        Assert.Equal("I", Assert.IsType<NextStatement>(Parse("NEXT I", out _)[0]).Name);
+        Assert.Null(Assert.IsType<NextStatement>(Parse("NEXT", out _)[0]).Name);
+    }
+
+    [Fact]
+    public void ParsesDimReadDataAndDef()
+    {
+        var dim = Assert.IsType<DimStatement>(Parse("DIM A(10), B$(2, 3)", out _)[0]);
+        Assert.Equal(2, dim.Arrays.Count);
+        Assert.True(dim.Arrays[1].IsString);
+        Assert.Equal(2, dim.Arrays[1].Bounds.Count);
+
+        var read = Assert.IsType<ReadStatement>(Parse("READ A, B$(1)", out _)[0]);
+        Assert.Equal(2, read.Targets.Count);
+        Assert.NotNull(read.Targets[1].Indices);
+
+        var data = Assert.IsType<DataStatement>(Parse("DATA 1, \"X\", -2.5, HELLO", out _)[0]);
+        Assert.Equal(4, data.Values.Count);
+        Assert.Equal(1, data.Values[0].Number);
+        Assert.Equal("X", data.Values[1].Text);
+        Assert.Equal(-2.5, data.Values[2].Number);
+        Assert.Equal("HELLO", data.Values[3].Text);
+
+        var function = Assert.IsType<DefFnStatement>(Parse("DEF FNA(X) = X + 1", out _)[0]);
+        Assert.Equal("FNA", function.Name);
+        Assert.Equal("X", function.Parameter);
+
+        var spaced = Assert.IsType<DefFnStatement>(Parse("DEF FN A(X) = X", out _)[0]);
+        Assert.Equal("FNA", spaced.Name);
+
+        var emptyData = Assert.IsType<DataStatement>(Parse("DATA", out _)[0]);
+        Assert.Empty(emptyData.Values);
+    }
+
+    [Fact]
+    public void ParsesRemComments()
+    {
+        Assert.Equal("HELLO", Assert.IsType<RemStatement>(Parse("REM HELLO", out _)[0]).Text);
+        Assert.Equal(string.Empty, Assert.IsType<RemStatement>(Parse("REM", out _)[0]).Text);
+    }
+
+    [Fact]
+    public void ParsesExpressionPrecedence()
+    {
+        var print = Assert.IsType<PrintStatement>(Parse("PRINT 1 + 2 * 3 ^ 2", out _)[0]);
+        var add = Assert.IsType<BinaryExpr>(print.Items[0].Expression);
+        Assert.Equal(BinaryOperator.Add, add.Operator);
+        var multiply = Assert.IsType<BinaryExpr>(add.Right);
+        Assert.Equal(BinaryOperator.Multiply, multiply.Operator);
+        var power = Assert.IsType<BinaryExpr>(multiply.Right);
+        Assert.Equal(BinaryOperator.Power, power.Operator);
+
+        var logical = Assert.IsType<PrintStatement>(Parse("PRINT NOT A = 1 AND B OR C", out _)[0]);
+        Assert.Equal(BinaryOperator.Or, Assert.IsType<BinaryExpr>(logical.Items[0].Expression).Operator);
+
+        var grouped = Assert.IsType<PrintStatement>(Parse("PRINT (1 + 2) * 3", out _)[0]);
+        Assert.Equal(BinaryOperator.Multiply, Assert.IsType<BinaryExpr>(grouped.Items[0].Expression).Operator);
+
+        var unary = Assert.IsType<PrintStatement>(Parse("PRINT -A", out _)[0]);
+        Assert.Equal(UnaryOperator.Negate, Assert.IsType<UnaryExpr>(unary.Items[0].Expression).Operator);
+
+        var functions = Assert.IsType<PrintStatement>(Parse("PRINT ABS(-1); LEFT$(\"AB\", 1); MID$(\"ABC\", 2, 1)", out _)[0]);
+        Assert.Equal(3, functions.Items.Count);
+    }
+
+    [Fact]
+    public void ParsesArrayExpressionsAndCalls()
+    {
+        var print = Assert.IsType<PrintStatement>(Parse("PRINT A(1, 2); FNX(3)", out _)[0]);
+        Assert.IsType<ArrayExpr>(print.Items[0].Expression);
+        Assert.IsType<CallExpr>(print.Items[1].Expression);
+
+        var call = Assert.IsType<PrintStatement>(Parse("PRINT FNX(3)", out _)[0]);
+        var function = Assert.IsType<CallExpr>(call.Items[0].Expression);
+        Assert.Equal("FNX", function.Name);
+    }
+
+    [Theory]
+    [InlineData("X =")]
+    [InlineData("PRINT 1,")]
+    [InlineData("GOTO")]
+    [InlineData("GOSUB A")]
+    [InlineData("IF A THEN")]
+    [InlineData("FOR I$ = 1 TO 2")]
+    [InlineData("FOR I = 1 TO 2 STEP")]
+    [InlineData("DIM A")]
+    [InlineData("DIM A(1")]
+    [InlineData("READ")]
+    [InlineData("ON A PRINT 1")]
+    [InlineData("ON 1 GOTO")]
+    [InlineData("DEF FNA(X)")]
+    [InlineData("DEF FNA X = 1")]
+    [InlineData("DEF FNA(X) =")]
+    [InlineData("ABS(1, 2)")]
+    [InlineData("MID$(\"A\")")]
+    [InlineData("MID$(\"A\", 1, 2, 3)")]
+    [InlineData("TAB(1)")]
+    [InlineData("? 1")]
+    [InlineData("PRINT \"ABC")]
+    public void ReportsSyntaxErrors(string source)
+    {
+        var bag = new DiagnosticBag();
+        Parser.ParseLine(source, 1010, 1, bag);
+        Assert.True(bag.HasErrors, $"Expected an error for '{source}'");
+    }
+
+    [Fact]
+    public void SkipsLeadingColonsAndReportsFunctionArityInExpressions()
+    {
+        var leading = Parse(": PRINT 1", out var leadingBag);
+        Assert.Empty(leadingBag.Items);
+        Assert.Single(leading);
+
+        var arity = new DiagnosticBag();
+        Parser.ParseLine("PRINT ABS(1, 2)", 10, 1, arity);
+        Assert.Contains(arity.Items, d => d.Code == "BC1004");
+
+        var midArity = new DiagnosticBag();
+        Parser.ParseLine("PRINT MID$(\"A\", 1, 2, 3)", 10, 1, midArity);
+        Assert.Contains(midArity.Items, d => d.Code == "BC1004");
+
+        var midTooFew = new DiagnosticBag();
+        Parser.ParseLine("PRINT MID$(\"A\")", 10, 1, midTooFew);
+        Assert.Contains(midTooFew.Items, d => d.Code == "BC1004");
+    }
+
+    [Fact]
+    public void ReportsMissingKeywordsAndRangeViolations()
+    {
+        Assert.True(ErrorsOf("FOR I = 1 2").Count > 0);
+        Assert.True(ErrorsOf("GOTO 0").Count > 0);
+        Assert.True(ErrorsOf("GOTO 40000").Count > 0);
+        Assert.True(ErrorsOf("DEF FNA(X$) = 1").Count > 0);
+        Assert.True(ErrorsOf("DEF (X) = 1").Count > 0);
+    }
+
+    private static List<Diagnostic> ErrorsOf(string source)
+    {
+        var bag = new DiagnosticBag();
+        Parser.ParseLine(source, 1010, 1, bag);
+        return bag.Items.Where(d => d.Severity == DiagnosticSeverity.Error).ToList();
+    }
+
+    [Fact]
+    public void StopsParsingAfterUnexpectedTrailingToken()
+    {
+        var bag = new DiagnosticBag();
+        Parser.ParseLine("PRINT 1 2", 10, 1, bag);
+        Assert.Contains(bag.Items, d => d.Code == "BC1003");
+    }
+
+    [Fact]
+    public void KeywordWithoutParensIsNotAFunctionCall()
+    {
+        var bag = new DiagnosticBag();
+        Parser.ParseLine("PRINT ABS", 10, 1, bag);
+        Assert.True(bag.HasErrors);
+    }
+}

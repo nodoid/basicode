@@ -1,0 +1,21 @@
+{
+  "comments": {
+    "lineComment": "REM "
+  },
+  "brackets": [
+    ["(", ")"]
+  ],
+  "autoClosingPairs": [
+    { "open": "(", "close": ")" },
+    { "open": "\"", "close": "\"" }
+  ],
+  "surroundingPairs": [
+    ["(", ")"],
+    ["\"", "\""]
+  ],
+  "wordPattern": "([A-Z][A-Z0-9]?\\$?)",
+  "indentationRules": {
+    "increaseIndentPattern": "^\\s*\\d+\\s+(IF .* THEN|FOR ).*$",
+    "decreaseIndentPattern": "^\\s*\\d+\\s+(NEXT|END|RETURN|GOTO 950).*$"
+  }
+}

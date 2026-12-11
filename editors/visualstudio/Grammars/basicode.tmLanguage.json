@@ -1,0 +1,49 @@
+{
+  "$schema": "https://raw.githubusercontent.com/martinring/tmlanguage/master/tmlanguage.json",
+  "name": "BASICODE",
+  "scopeName": "source.basicode",
+  "patterns": [
+    { "include": "#line-number" },
+    { "include": "#string" },
+    { "include": "#comment" },
+    { "include": "#keyword" },
+    { "include": "#function" },
+    { "include": "#number" },
+    { "include": "#operator" }
+  ],
+  "repository": {
+    "line-number": {
+      "match": "^\\s*\\d+",
+      "name": "constant.numeric.line-number.basicode"
+    },
+    "string": {
+      "begin": "\"",
+      "end": "\"",
+      "name": "string.quoted.double.basicode"
+    },
+    "comment": {
+      "match": "(?i)\\bREM\\b.*$",
+      "name": "comment.line.rem.basicode"
+    },
+    "keyword": {
+      "patterns": [
+        {
+          "match": "\\b(PRINT|INPUT|LET|GOTO|GOSUB|RETURN|IF|THEN|FOR|TO|STEP|NEXT|REM|END|STOP|RUN|DIM|READ|DATA|RESTORE|ON|DEF|AND|OR|NOT)\\b",
+          "name": "keyword.control.basicode"
+        }
+      ]
+    },
+    "function": {
+      "match": "\\b(ABS|ASC|ATN|CHR\\$|COS|EXP|INT|LEFT\\$|LEN|LOG|MID\\$|RIGHT\\$|SGN|SIN|SQR|TAB|TAN|VAL)\\b",
+      "name": "support.function.basicode"
+    },
+    "number": {
+      "match": "\\b\\d+(\\.\\d*)?\\b",
+      "name": "constant.numeric.basicode"
+    },
+    "operator": {
+      "match": "(<=|>=|<>|=|<|>|\\+|-|\\*|/|\\^|:)",
+      "name": "keyword.operator.basicode"
+    }
+  }
+}

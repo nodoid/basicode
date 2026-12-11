@@ -1,0 +1,11 @@
+[$RootKey$\TextMate\Repositories]
+"BASICODE4"="$PackageFolder$\Grammars"
+
+[$RootKey$\TextMate\Language Configuration]
+"BASICODE"="$PackageFolder$\language-configuration.json"
+
+[$RootKey$\Languages\File Extensions\.bas]
+@="BASICODE"
+
+[$RootKey$\Languages\File Extensions\.bascode]
+@="BASICODE"

@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<PackageManifest Version="2.0.0" xmlns="http://schemas.microsoft.com/developer/vsx-schema/2010" xmlns:d="http://schemas.microsoft.com/developer/vsx-schema-design/2010">
+  <Metadata>
+    <Identity Language="en-US" Id="basicode4" Version="1.0.0" Publisher="basicode4" />
+    <DisplayName>BasiCode4</DisplayName>
+    <Description xml:space="preserve">BASICODE-3 language support for VS Code: syntax highlighting, snippets, on-save portability checking and canonical formatting, plus F5 debugging through the BasiCode4 Debug Adapter.</Description>
+    <Tags>BASICODE, BASIC, retro, debugger</Tags>
+    <Categories>Programming Languages,Debuggers</Categories>
+    <GalleryFlags>Public</GalleryFlags>
+    <Properties>
+      <Property Id="Microsoft.VisualStudio.Code.Engine" Value="^1.85.0" />
+      <Property Id="Microsoft.VisualStudio.Code.ExtensionDependencies" Value="" />
+    </Properties>
+  </Metadata>
+  <Installation>
+    <InstallationTarget Id="Microsoft.VisualStudio.Code" />
+  </Installation>
+  <Dependencies />
+  <Assets>
+    <Asset Type="Microsoft.VisualStudio.Code.Manifest" Path="extension/package.json" Addressable="true" />
+    <Asset Type="Microsoft.VisualStudio.Services.Content.Details" Path="extension/README.md" Addressable="true" />
+  </Assets>
+</PackageManifest>
