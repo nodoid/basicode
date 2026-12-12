@@ -41,9 +41,10 @@ The first public release of BasiCode4: a BASICODE-3 interpreter, debugger and ed
   `%LOCALAPPDATA%\BasiCode4\breakpoints.json`, `BASICODE: paused at line 2 (breakpoint)` in the
   BASICODE pane, F10/F11/Shift+F11 stepping.
 - Rider: **Tools > Debug BASICODE File** (`Shift+F9`) starts a debug session through the same
-  adapter, registers BASICODE line breakpoints with the IDE's F9 action, and resumes, steps and
-  reads variables over DAP.
+  adapter, registers BASICODE line breakpoints with the IDE's F9 action, and forwards resume and
+  step requests over DAP. The session, program output and breakpoint registration are verified;
+  the variables tree and stepping still need a hands-on pass in the Rider UI.
 
 ### Tests
 
-- 317 xunit tests, 98% line, 94.7% branch, 99.7% method coverage, with a 90% gate.
+- 318 xunit tests, 98% line, 94.7% branch, 99.7% method coverage, with a 90% gate.

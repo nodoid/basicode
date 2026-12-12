@@ -57,7 +57,7 @@ dotnet run --project src/BasiCode4.Cli -- bundle examples/hello.bas \
 | VS Code extension and VSIX | `dist/BasiCode4-VSCode-1.0.0.vsix` |
 | Visual Studio 2022 VSIX | `dist/BasiCode4-VisualStudio-1.0.0.vsix` |
 | Rider plugin | `dist/BasiCode4-Rider-1.0.0.zip` |
-| xunit tests with coverage gate | 317 tests, 98% line coverage |
+| xunit tests with coverage gate | 318 tests, 98% line coverage |
 
 ## Repository layout
 

@@ -27,8 +27,8 @@ method** threshold. The Cobertura report is written to `coverage/coverage.cobert
 
 ```
 Test Run Successful.
-Total tests: 317
-Passed: 317
+Total tests: 318
+Passed: 318
 Line coverage:   98.0%
 Branch coverage: 94.7%
 Method coverage: 99.7%

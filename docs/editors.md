@@ -132,9 +132,12 @@ The plugin provides:
   dialog (the action is enabled only for BASICODE files);
 - **Tools > Create Runnable File**, which runs `basicode bundle` on the active program and writes a
   self-contained executable next to it, so no CLI or .NET install is needed to run it;
-- **Tools > Debug BASICODE File** (`Shift+F9`), which starts `basicode debug` and talks DAP to it:
-  the IDE's own `F9` line breakpoints are sent to the adapter, and Frames, Variables, step over/into
-  and resume work in the debug tool window;
+- **Tools > Debug BASICODE File** (`Shift+F9`), which starts `basicode debug` and talks DAP to it.
+  The IDE's own `F9` line breakpoints are sent with `setBreakpoints`, program output appears in the
+  **BASICODE: <file>** console, and `continue`, `next`, `stepIn` and `stepOut` are forwarded. The
+  session stops at the first breakpoint (`stopOnEntry` is off for Rider); starting it without a
+  breakpoint runs the program to completion. Breakpoint stops and the variables tree have not yet
+  been exercised by hand in the Rider UI — the adapter side of that exchange is covered by tests;
 - save-time `basicode check`; failures appear as a **BASICODE portability check** notification.
 
 The plugin finds the CLI in this order: the `BASICODE_CLI` environment variable, the per-user

@@ -103,6 +103,54 @@ public class DapTests
     }
 
     [Fact]
+    public void SupportsTheSequenceTheRiderClientSends()
+    {
+        var path = TestSupport.TempFile(
+            "1000 A=1000: GOTO 20: REM T\n" +
+            "1010 PRINT \"HELLO, BASICODE!\"\n" +
+            "1020 GOTO 950");
+        try
+        {
+            // The Rider plugin sends: initialize, launch, then after the initialized event a
+            // setBreakpoints with physical editor lines (2 = the line starting 1010), then
+            // configurationDone, then a stackTrace/scopes/variables triple when it stops.
+            using var harness = new DapHarness();
+            harness.Initialize(path);
+            harness.SetBreakpoints(2);
+            harness.ConfigurationDone();
+
+            Assert.Equal("entry", harness.Event("stopped")["body"]!["reason"]!.GetValue<string>());
+
+            harness.Command("continue", new JsonObject { ["threadId"] = 1 });
+            var stopped = harness.Event("stopped");
+            Assert.Equal("breakpoint", stopped["body"]!["reason"]!.GetValue<string>());
+
+            var stack = harness.Command("stackTrace", new JsonObject { ["threadId"] = 1 });
+            var frame = stack["body"]!["stackFrames"]!.AsArray()[0]!;
+            Assert.Equal("Line 1010", frame["name"]!.GetValue<string>());
+            // The adapter reports the physical editor line so the IDE can highlight it.
+            Assert.Equal(2, frame["line"]!.GetValue<int>());
+
+            var scopes = harness.Command("scopes", new JsonObject { ["frameId"] = frame["id"]!.GetValue<int>() });
+            var variablesScope = scopes["body"]!["scopes"]!.AsArray()[0]!;
+            Assert.Equal("Variables", variablesScope["name"]!.GetValue<string>());
+
+            var variables = harness.Command("variables", new JsonObject
+            {
+                ["variablesReference"] = variablesScope["variablesReference"]!.GetValue<int>(),
+            });
+            var names = variables["body"]!["variables"]!.AsArray()
+                .Select(v => v!["name"]!.GetValue<string>())
+                .ToArray();
+            Assert.Contains("A", names);
+        }
+        finally
+        {
+            File.Delete(path);
+        }
+    }
+
+    [Fact]
     public void ProvidesArrayVariables()
     {
         var path = TestSupport.TempFile(ArrayProgram);

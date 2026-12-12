@@ -32,6 +32,14 @@ The **writer only emits the strict subset**. It does not preserve modern conveni
 - no line longer than 60 characters;
 - no `DEF FN` sharing a line with another statement.
 
+Two files in the BASICODE-3 archive are not BASICODE at all and cannot be made portable by
+relaxing a rule: `Boekhoudprogramma.bc3` and `Weer.bc3` use multi-character identifiers (`NIET`,
+`BEKEND`, `OFIP`, `STR`), reserved runtime names as ordinary variables (`AS`, `GR`, `OH`, `OX`,
+`OM`, `OI`, `OS`, `OF`), `=>` for `>=`, `SYSTEM`, and the GW-BASIC functions `CDBL`, `STR$` and
+`STRING$`. Accepting long names would remove the only way to split a listing like `IFIN=74THEN1070`
+(a run of letters can no longer be told apart from a variable), and the reserved names are the
+runtime library's own storage, so those files stay unsupported rather than half-working.
+
 Loading is more forgiving in a few places: a UTF-8 BOM is skipped, and CR/LF variants are accepted.
 It also accepts the compact source form used by the broadcast archives, where no space separates a
 keyword from what follows — `GOTO20`, `DIMM$(12)`, `IFIN=74THEN1070`, `FORI=1TO10` — and decimals

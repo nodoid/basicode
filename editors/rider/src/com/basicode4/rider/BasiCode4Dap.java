@@ -4,7 +4,6 @@ import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.intellij.openapi.application.ApplicationManager;
-import com.intellij.openapi.vfs.VfsUtilCore;
 import com.intellij.openapi.vfs.VirtualFile;
 import com.intellij.xdebugger.XDebugSession;
 import com.intellij.xdebugger.breakpoints.XBreakpointManager;
@@ -41,7 +40,6 @@ final class BasiCode4Dap {
     private final Map<Integer, Consumer<JsonObject>> pending = new ConcurrentHashMap<>();
     private final Object writeLock = new Object();
     private int nextSequence = 1;
-    private volatile int nextRequestId = 1;
     private volatile boolean closed;
 
     BasiCode4Dap(
@@ -68,7 +66,9 @@ final class BasiCode4Dap {
         request("initialize", new JsonObject(), response -> {
             JsonObject launch = new JsonObject();
             launch.addProperty("program", program);
-            launch.addProperty("stopOnEntry", true);
+            // Rider starts a session from Tools > Debug BASICODE File, so stop at the user's
+            // breakpoints rather than at entry.
+            launch.addProperty("stopOnEntry", false);
             send("launch", launch);
         });
     }
@@ -104,26 +104,28 @@ final class BasiCode4Dap {
     }
 
     private void request(String command, JsonObject arguments, Consumer<JsonObject> callback) {
-        int id = nextRequestId++;
-        if (callback != null) {
-            pending.put(id, callback);
-        }
-
-        send(command, arguments, id);
+        send(command, arguments, callback);
     }
 
     private void send(String command, JsonObject arguments) {
-        send(command, arguments, nextRequestId++);
+        send(command, arguments, null);
     }
 
-    private void send(String command, JsonObject arguments, int id) {
+    /**
+     * Sends one request. The adapter echoes the request's sequence number as <code>request_seq</code>,
+     * so that is also the key the response callback is filed under.
+     */
+    private void send(String command, JsonObject arguments, Consumer<JsonObject> callback) {
+        int sequence = nextSequence++;
+        if (callback != null) {
+            pending.put(sequence, callback);
+        }
+
         JsonObject message = new JsonObject();
-        message.addProperty("seq", nextSequence++);
+        message.addProperty("seq", sequence);
         message.addProperty("type", "request");
         message.addProperty("command", command);
         message.add("arguments", arguments);
-        // The adapter answers with this id in request_seq.
-        message.addProperty("id", id);
 
         byte[] body = message.toString().getBytes(StandardCharsets.UTF_8);
         byte[] header = ("Content-Length: " + body.length + "\r\n\r\n").getBytes(StandardCharsets.UTF_8);
@@ -311,46 +313,18 @@ final class BasiCode4Dap {
         List<XStackFrame> stackFrames = new ArrayList<>();
         for (int index = 0; index < frames.size(); index++) {
             JsonObject frame = frames.get(index).getAsJsonObject();
-            int basicLine = frame.has("line") ? frame.get("line").getAsInt() : 0;
+            // The adapter reports the physical editor line in `line` and the BASIC line in `name`.
+            int physicalLine = frame.has("line") ? frame.get("line").getAsInt() : 0;
+            String name = frame.has("name") ? frame.get("name").getAsString() : "BASICODE";
             stackFrames.add(new BasiCode4StackFrame(
                     file,
-                    physicalLine(basicLine),
-                    "Line " + basicLine,
+                    physicalLine,
+                    name,
                     index == 0 ? values : List.of()));
         }
 
         ApplicationManager.getApplication().invokeLater(() ->
                 session.positionReached(new BasiCode4SuspendContext(stackFrames)));
-    }
-
-    /** Maps a BASIC line number to the physical editor line that starts it. */
-    private int physicalLine(int basicLine) {
-        if (basicLine <= 0) {
-            return 0;
-        }
-
-        String text;
-        try {
-            text = VfsUtilCore.loadText(file);
-        } catch (IOException exception) {
-            return 0;
-        }
-
-        String[] lines = text.split("\n", -1);
-        for (int index = 0; index < lines.length; index++) {
-            String line = lines[index].trim();
-            int space = line.indexOf(' ');
-            String head = space < 0 ? line : line.substring(0, space);
-            try {
-                if (Integer.parseInt(head) == basicLine) {
-                    return index + 1;
-                }
-            } catch (NumberFormatException ignored) {
-                // not a numbered line
-            }
-        }
-
-        return 0;
     }
 
     private static final class NamedValue extends XNamedValue {
