@@ -313,4 +313,70 @@ public class BundleTests
         Assert.Equal(3, code);
         Assert.NotEqual(string.Empty, error.ToString());
     }
+
+    [Fact]
+    public void BundleWritesLauncherDirectoryForFrameworkDependentRuntime()
+    {
+        var source = TempPath();
+        var runtimeDirectory = Path.Combine(Path.GetTempPath(), "basicode-runtime-" + Guid.NewGuid().ToString("N"));
+        var runtime = Path.Combine(runtimeDirectory, "basicode.dll");
+        var target = TempPath(string.Empty) + "-app";
+        Directory.CreateDirectory(runtimeDirectory);
+        File.WriteAllText(source, "1000 END");
+        File.WriteAllBytes(runtime, Runtime);
+        File.WriteAllText(Path.Combine(runtimeDirectory, "basicode.deps.json"), "{}");
+
+        try
+        {
+            var result = Invoke("bundle", source, "--runtime", runtime, "-o", target);
+
+            Assert.Equal(0, result.Code);
+            Assert.True(ProgramBundle.TryReadFile(Path.Combine(target, "basicode.dll"), out var program));
+            Assert.Contains("1000 END", program);
+            Assert.True(File.Exists(Path.Combine(target, "basicode.deps.json")));
+
+            var launcher = Path.Combine(target, Path.GetFileName(target));
+            Assert.True(File.Exists(launcher));
+            Assert.Contains("dotnet", File.ReadAllText(launcher));
+            Assert.Contains("Run it with", result.Out);
+        }
+        finally
+        {
+            File.Delete(source);
+            Directory.Delete(runtimeDirectory, recursive: true);
+            if (Directory.Exists(target))
+            {
+                Directory.Delete(target, recursive: true);
+            }
+        }
+    }
+
+    [Fact]
+    public void BundleRefusesNonEmptyDirectoryForFrameworkDependentRuntime()
+    {
+        var source = TempPath();
+        var runtimeDirectory = Path.Combine(Path.GetTempPath(), "basicode-runtime-" + Guid.NewGuid().ToString("N"));
+        var runtime = Path.Combine(runtimeDirectory, "basicode.dll");
+        var target = TempPath(string.Empty) + "-app";
+        Directory.CreateDirectory(runtimeDirectory);
+        Directory.CreateDirectory(target);
+        File.WriteAllText(Path.Combine(target, "existing.txt"), "keep");
+        File.WriteAllText(source, "1000 END");
+        File.WriteAllBytes(runtime, Runtime);
+
+        try
+        {
+            var result = Invoke("bundle", source, "--runtime", runtime, "-o", target);
+
+            Assert.Equal(2, result.Code);
+            Assert.Contains("not empty", result.Err);
+            Assert.Equal("keep", File.ReadAllText(Path.Combine(target, "existing.txt")));
+        }
+        finally
+        {
+            File.Delete(source);
+            Directory.Delete(runtimeDirectory, recursive: true);
+            Directory.Delete(target, recursive: true);
+        }
+    }
 }

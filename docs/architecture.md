@@ -102,7 +102,9 @@ synthesising `X = <expression>` and evaluating the right-hand side in the paused
 `CliApp.Run` takes explicit `TextReader`/`TextWriter`/streams, so every command is testable without
 a process. `Program.cs` forwards `Console` streams and the exit code, except when the running
 executable carries an embedded program: `ProgramBundle` reads a program appended by
-`basicode bundle` and `CliApp.RunBundled` runs it. `debug` requires stream arguments because a
+`basicode bundle` from the native host or, in a framework-dependent build, from the entry assembly,
+and `CliApp.RunBundled` runs it. Bundling against a framework-dependent runtime writes a directory
+of runtime files plus a launcher script, because there is no native host to append to. `debug` requires stream arguments because a
 console cannot carry DAP framing reliably.
 
 The VS Code extension is plain CommonJS (`editors/vscode/extension.js`): it registers language

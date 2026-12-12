@@ -102,9 +102,20 @@ boards.
 FreeBSD is supported through a framework-dependent build, because the .NET SDK ships no FreeBSD
 runtime or apphost packs. `scripts/build-freebsd.sh` publishes `basicode.dll` and a `basicode`
 launcher into `dist/runtimes/freebsd-x64/`; copy that folder to the machine, install the runtime
-with `pkg install dotnet`, and run `./basicode run prog.bas`. Bundling is not available there,
-because a runnable file needs a native host: bundle on any machine for a Linux, macOS or Windows
-runtime instead. OpenBSD and NetBSD have no .NET runtime and are not supported.
+with `pkg install dotnet`, and run `./basicode run prog.bas`. OpenBSD and NetBSD have no .NET
+runtime and are not supported.
+
+Bundling against a framework-dependent runtime (a `.dll`) writes a launcher directory instead of a
+single file, since there is no native host to append to:
+
+```bash
+basicode bundle prog.bas --runtime ~/basicode/basicode.dll -o dist/prog
+./dist/prog/prog          # runs `dotnet .../basicode.dll` with the appended program
+```
+
+The directory holds a copy of the runtime files with the program appended to `basicode.dll` and a
+launcher named after the output directory; only `dotnet` is needed on the target machine. An
+existing non-empty output directory is never overwritten (`exit 2`).
 
 - The program is loaded and validated first; errors exit 1 and no file is written.
 - `--runtime` selects the runtime, otherwise `BASICODE_RUNTIME`, otherwise `basicode-runtime`

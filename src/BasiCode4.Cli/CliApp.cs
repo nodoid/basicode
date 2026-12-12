@@ -247,20 +247,80 @@ public static class CliApp
                      ?? GetOptionValue(args, "--output")
                      ?? DefaultBundlePath(file, runtime);
 
+        if (string.Equals(Path.GetExtension(runtime), ".dll", StringComparison.OrdinalIgnoreCase))
+        {
+            return BundleFrameworkDependent(runtime, formatted.Text, target, output, error);
+        }
+
         var bytes = ProgramBundle.Embed(File.ReadAllBytes(runtime), formatted.Text);
         File.WriteAllBytes(target, bytes);
+        MakeExecutable(target);
 
+        output.WriteLine($"Bundled {file} into {target} ({bytes.Length} bytes)");
+        return 0;
+    }
+
+    /// <summary>
+    /// Bundles against a framework-dependent runtime (the FreeBSD build, where no native host
+    /// exists). The program is appended to a copy of <c>basicode.dll</c>, the runtime's other files
+    /// are copied beside it, and a launcher script runs the copy with <c>dotnet</c>.
+    /// </summary>
+    private static int BundleFrameworkDependent(
+        string runtime,
+        string program,
+        string target,
+        TextWriter output,
+        TextWriter error)
+    {
+        var directory = Path.TrimEndingDirectorySeparator(Path.GetFullPath(target));
+        if (File.Exists(directory))
+        {
+            error.WriteLine($"Output is not a directory: {directory}");
+            return 2;
+        }
+
+        if (Directory.Exists(directory) && Directory.EnumerateFileSystemEntries(directory).Any())
+        {
+            error.WriteLine($"Output directory is not empty: {directory}");
+            return 2;
+        }
+
+        var runtimeDirectory = Path.GetDirectoryName(Path.GetFullPath(runtime))!;
+        var runtimeName = Path.GetFileName(runtime);
+        Directory.CreateDirectory(directory);
+
+        foreach (var source in Directory.GetFiles(runtimeDirectory))
+        {
+            if (string.Equals(Path.GetFileName(source), runtimeName, StringComparison.Ordinal))
+            {
+                continue;
+            }
+
+            File.Copy(source, Path.Combine(directory, Path.GetFileName(source)), overwrite: true);
+        }
+
+        var bytes = ProgramBundle.Embed(File.ReadAllBytes(runtime), program);
+        File.WriteAllBytes(Path.Combine(directory, runtimeName), bytes);
+
+        var launcher = Path.Combine(directory, Path.GetFileName(directory));
+        File.WriteAllText(launcher, $"#!/bin/sh\nexec dotnet \"$(dirname \"$0\")/{runtimeName}\" \"$@\"\n");
+        MakeExecutable(launcher);
+
+        output.WriteLine($"Bundled into {launcher} ({bytes.Length} bytes)");
+        output.WriteLine($"Run it with: {launcher}");
+        return 0;
+    }
+
+    private static void MakeExecutable(string path)
+    {
         if (!OperatingSystem.IsWindows())
         {
             File.SetUnixFileMode(
-                target,
+                path,
                 UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute |
                 UnixFileMode.GroupRead | UnixFileMode.GroupExecute |
                 UnixFileMode.OtherRead | UnixFileMode.OtherExecute);
         }
-
-        output.WriteLine($"Bundled {file} into {target} ({bytes.Length} bytes)");
-        return 0;
     }
 
     private static string DefaultBundlePath(string file, string runtime)
