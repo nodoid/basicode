@@ -48,7 +48,7 @@ public sealed record PrintItem(Expr Expression, bool IsTab);
 
 public sealed record PrintStatement(IReadOnlyList<PrintItem> Items, bool NewLine) : Statement;
 
-public sealed record InputStatement(string? Prompt, string Name, bool IsString) : Statement;
+public sealed record InputStatement(string? Prompt, string Name, bool IsString, IReadOnlyList<Expr>? Indices = null) : Statement;
 
 public sealed record GotoStatement(int TargetLine) : Statement;
 

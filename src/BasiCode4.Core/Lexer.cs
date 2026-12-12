@@ -86,7 +86,8 @@ public sealed class Lexer
         }
         else
         {
-            _diagnostics.Error("BC1001", "Unterminated string literal", _lineNumber, column);
+            // Classic BASIC closes an unterminated string at the end of the line.
+            _diagnostics.Warning("BC1001", "Unterminated string literal; it is closed at the end of the line", _lineNumber, column);
         }
 
         _tokens.Add(new Token(TokenType.String, text, 0, column));
@@ -104,6 +105,17 @@ public sealed class Lexer
         if (Current == '.')
         {
             _position++;
+            while (char.IsAsciiDigit(Current))
+            {
+                _position++;
+            }
+        }
+
+        // Archived listings sometimes keep a machine's exponent notation (1E-11, 1E5).
+        if (Current is 'E' or 'e' &&
+            (char.IsAsciiDigit(Peek(1)) || ((Peek(1) is '+' or '-') && char.IsAsciiDigit(Peek(2)))))
+        {
+            _position += char.IsAsciiDigit(Peek(1)) ? 1 : 2;
             while (char.IsAsciiDigit(Current))
             {
                 _position++;

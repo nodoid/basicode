@@ -506,6 +506,7 @@ public sealed class Interpreter
             throw Error("End of input while executing INPUT");
         }
 
+        Value value;
         if (input.IsString)
         {
             if (line.Length > BasicodeStandard.MaxStringLength)
@@ -513,16 +514,27 @@ public sealed class Interpreter
                 throw Error("Input string is longer than 255 characters");
             }
 
-            _variables[Key(input.Name, true)] = Value.FromText(line);
+            value = Value.FromText(line);
+        }
+        else
+        {
+            if (!NumberText.TryParse(line, out var number))
+            {
+                throw Error($"'{line}' is not a valid number");
+            }
+
+            value = Value.FromNumber(number);
+        }
+
+        if (input.Indices is null)
+        {
+            _variables[Key(input.Name, input.IsString)] = value;
             return;
         }
 
-        if (!NumberText.TryParse(line, out var number))
-        {
-            throw Error($"'{line}' is not a valid number");
-        }
-
-        _variables[Key(input.Name, false)] = Value.FromNumber(number);
+        var array = GetArray(input.Name, input.IsString);
+        var indices = input.Indices.Select(i => EvaluateInteger(i, "array index")).ToArray();
+        array.Set(indices, value, CurrentLine);
     }
 
     private Value Evaluate(Expr expression) => expression switch
@@ -539,12 +551,12 @@ public sealed class Interpreter
 
     private Value GetVariable(VariableExpr variable)
     {
-        if (!_variables.TryGetValue(Key(variable.Name, variable.IsString), out var value))
-        {
-            throw Error($"Variable {DisplayName(variable.Name, variable.IsString)} used before assignment");
-        }
-
-        return value;
+        // BASIC starts every variable at 0 or "", which most broadcast programs rely on.
+        return _variables.TryGetValue(Key(variable.Name, variable.IsString), out var value)
+            ? value
+            : variable.IsString
+                ? Value.FromText(string.Empty)
+                : Value.FromNumber(0);
     }
 
     private Value GetArrayElement(ArrayExpr array)
@@ -741,22 +753,33 @@ public sealed class Interpreter
 
     private Value Val(string text)
     {
-        if (!NumberText.TryParse(text, out var value) || text.Trim().Length == 0)
+        // BASIC's VAL reads the leading number and yields 0 when there is none.
+        var trimmed = text.TrimStart();
+        if (trimmed.Length == 0)
         {
-            throw Error($"VAL cannot parse '{text}'");
+            return Value.FromNumber(0);
         }
 
-        return Value.FromNumber(value);
+        for (var length = trimmed.Length; length > 0; length--)
+        {
+            if (NumberText.TryParse(trimmed[..length], out var value))
+            {
+                return Value.FromNumber(value);
+            }
+        }
+
+        return Value.FromNumber(0);
     }
 
     private Value Left(string text, int count)
     {
-        if (count < 1 || count > text.Length)
+        // BASIC clamps: a non-positive length gives "", a long one gives the whole string.
+        if (count <= 0)
         {
-            throw Error("LEFT$ length must be between 1 and the string length");
+            return Value.FromText(string.Empty);
         }
 
-        return Value.FromText(text[..count]);
+        return Value.FromText(count >= text.Length ? text : text[..count]);
     }
 
     private Value Right(string text, int count)
@@ -798,11 +821,12 @@ public sealed class Interpreter
     private int IntegerArg(Value value)
     {
         var number = NumberArg(value);
-        if (number != Math.Truncate(number) || number is < int.MinValue or > int.MaxValue)
+        if (number is < int.MinValue or > int.MaxValue)
         {
-            throw Error("Whole-number argument expected");
+            throw Error("Argument is out of range");
         }
 
+        // BASIC truncates a fractional string-function argument instead of rejecting it.
         return (int)number;
     }
 

@@ -4,7 +4,8 @@ BASICODE-3 language support for VS Code, backed by the BasiCode4 .NET interprete
 
 ## Features
 
-- Syntax highlighting, comments (`REM`), brackets and snippets for `.bas` / `.bascode` files.
+- Syntax highlighting, comments (`REM`), brackets and snippets for `.bas`, `.bascode`, `.bc1`,
+  `.bc2` and `.bc3` files.
 - **Save-time portability checking**: every save runs `basicode check --json` and reports
   diagnostics as editor problems. Lines, keywords and variables outside the BASICODE-3 subset are
   rejected before they can make a file unloadable on a 1980s machine.

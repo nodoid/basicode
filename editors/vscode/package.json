@@ -33,7 +33,10 @@
         ],
         "extensions": [
           ".bas",
-          ".bascode"
+          ".bascode",
+          ".bc1",
+          ".bc2",
+          ".bc3"
         ],
         "configuration": "./language-configuration.json"
       }

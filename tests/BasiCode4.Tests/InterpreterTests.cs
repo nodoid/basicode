@@ -51,10 +51,11 @@ public class InterpreterTests
     }
 
     [Fact]
-    public void UsesVariablesOnlyAfterAssignment()
+    public void StartsVariablesAtZeroAndEmptyString()
     {
-        Assert.Contains("used before assignment", TestSupport.RunFails(Program("1010 PRINT B")).Message);
-        Assert.Contains("used before assignment", TestSupport.RunFails(Program("1010 PRINT B$")).Message);
+        var output = Run(Program(
+            "1010 PRINT B; \"[\"; B$; \"]\""), out _);
+        Assert.Equal("0[]\n", output.Replace(" ", string.Empty));
     }
 
     [Fact]

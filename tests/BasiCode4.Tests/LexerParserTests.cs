@@ -107,9 +107,47 @@ public class LexerParserTests
         var tab = Assert.IsType<PrintStatement>(Parse("PRINT TAB(5); A", out _)[0]);
         Assert.True(tab.Items[0].IsTab);
 
+        // Archived listings use ',' as a separator; it loads as ';' with a portability warning.
         var comma = Parse("PRINT 1, 2", out var bag);
-        Assert.Empty(comma);
-        Assert.Contains(bag.Items, d => d.Code == "BC1004");
+        var commaPrint = Assert.IsType<PrintStatement>(Assert.Single(comma));
+        Assert.Equal(2, commaPrint.Items.Count);
+        Assert.Contains(bag.Items, d => d.Code == "BC3023");
+        Assert.False(bag.HasErrors);
+
+        // PRINT with a leading separator or with the items run together still loads.
+        var leading = Assert.IsType<PrintStatement>(Parse("PRINT; N; \" \"", out var leadingBag)[0]);
+        Assert.Equal(2, leading.Items.Count);
+        Assert.Empty(leadingBag.Items);
+
+        var joined = Assert.IsType<PrintStatement>(Parse("PRINT HU$RIGHT$(B$(U), 1)", out var joinedBag)[0]);
+        Assert.Equal(2, joined.Items.Count);
+        Assert.Empty(joinedBag.Items);
+    }
+
+    [Fact]
+    public void ParsesBroadcastInputAndIfForms()
+    {
+        var array = Assert.IsType<InputStatement>(Parse("INPUT G(I)", out _)[0]);
+        Assert.Equal("G", array.Name);
+        Assert.NotNull(array.Indices);
+
+        // Some listings drop THEN entirely.
+        var noThen = Assert.IsType<IfStatement>(Parse("IF A=1 GOTO 100", out _)[0]);
+        Assert.Equal(100, noThen.TargetLine);
+
+        // Others end the line at THEN.
+        var empty = Assert.IsType<IfStatement>(Parse("IF A>1 THEN", out _)[0]);
+        Assert.Empty(empty.Body);
+    }
+
+    [Fact]
+    public void LexesExponentNumbers()
+    {
+        var assignment = Assert.IsType<LetStatement>(Parse("X = 1E-11 + 2.5E5", out var bag)[0]);
+        var sum = Assert.IsType<BinaryExpr>(assignment.Value);
+        Assert.Equal(1E-11, Assert.IsType<NumberExpr>(sum.Left).Value);
+        Assert.Equal(2.5E5, Assert.IsType<NumberExpr>(sum.Right).Value);
+        Assert.Empty(bag.Items);
     }
 
     [Fact]
@@ -238,10 +276,8 @@ public class LexerParserTests
 
     [Theory]
     [InlineData("X =")]
-    [InlineData("PRINT 1,")]
     [InlineData("GOTO")]
     [InlineData("GOSUB A")]
-    [InlineData("IF A THEN")]
     [InlineData("FOR I$ = 1 TO 2")]
     [InlineData("FOR I = 1 TO 2 STEP")]
     [InlineData("DIM A")]
@@ -257,7 +293,7 @@ public class LexerParserTests
     [InlineData("MID$(\"A\", 1, 2, 3)")]
     [InlineData("TAB(1)")]
     [InlineData("? 1")]
-    [InlineData("PRINT \"ABC")]
+    [InlineData("PRINT 1 )")]
     public void ReportsSyntaxErrors(string source)
     {
         var bag = new DiagnosticBag();
@@ -306,7 +342,7 @@ public class LexerParserTests
     public void StopsParsingAfterUnexpectedTrailingToken()
     {
         var bag = new DiagnosticBag();
-        Parser.ParseLine("PRINT 1 2", 10, 1, bag);
+        Parser.ParseLine("X = 1 Y", 10, 1, bag);
         Assert.Contains(bag.Items, d => d.Code == "BC1003");
     }
 

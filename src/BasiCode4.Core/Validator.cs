@@ -182,7 +182,12 @@ public static class ProgramValidator
                     {
                         if (bound is not NumberExpr { Value: >= 0 and <= 32767 })
                         {
-                            diagnostics.Error("BC3013", "DIM bounds must be numeric literals from 0 to 32767", line);
+                            // Archived programs routinely size arrays from variables or expressions.
+                            // It loads and runs here but is not portable to the original interpreters.
+                            diagnostics.Warning(
+                                "BC3013",
+                                "DIM bounds should be numeric literals from 0 to 32767 for portability",
+                                line);
                         }
                     }
                 }

@@ -57,8 +57,14 @@ Start-Process dist\BasiCode4-VisualStudio-1.0.0.vsix
 ```
 
 The VSIX contains a compiled VSPackage plus the TextMate language assets. It registers
-`.bas`/`.bascode`, loads the grammar and language configuration, adds the `BASICODE` language name
-and installs **Tools > Run BASICODE File**. Supported products are Visual Studio 2022 and 2026,
+`.bas`, `.bascode`, `.bc1`, `.bc2` and `.bc3` (the last three are the broadcast archive's names),
+loads the grammar and language configuration, adds the `BASICODE` language name
+and installs **Tools > Run BASICODE File**.
+
+The extension colours the editor with the same token categories as the Rider plugin: line numbers,
+keywords, built-in functions, variables, numbers, strings, comments, operators and punctuation.
+A native MEF classifier does the work, so the colours follow the active Visual Studio theme
+(numbers use the Rider blue, `#6897BB`). Supported products are Visual Studio 2022 and 2026,
 Community, Professional and Enterprise, on x64 and ARM64 installations.
 
 Press **F5** while a BASICODE file is the active document. The command saves the file, runs
@@ -100,7 +106,7 @@ Then **Settings > Plugins > ⚙ > Install Plugin from Disk…** and choose
 
 The plugin provides:
 
-- the `BASICODE` file type for `.bas` and `.bascode`;
+- the `BASICODE` file type for `.bas`, `.bascode`, `.bc1`, `.bc2` and `.bc3`;
 - syntax highlighting for line numbers, keywords, built-in functions, variables, numbers, strings,
   `REM` comments, operators and punctuation. Colours are editable under
   **Settings > Editor > Color Scheme > BASICODE**;

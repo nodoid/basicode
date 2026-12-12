@@ -65,14 +65,6 @@ public static class BasicSource
             }
 
             var line = raw;
-            if (line.Length > BasicodeStandard.MaxLineLength)
-            {
-                diagnostics.Error(
-                    "BC2003",
-                    $"Line is {line.Length} characters long; BASICODE limits lines to 60 characters",
-                    previousNumber);
-            }
-
             var position = 0;
             while (position < line.Length && line[position] == ' ')
             {
@@ -92,6 +84,14 @@ public static class BasicSource
             {
                 diagnostics.Error("BC2004", "Line must begin with a line number between 1 and 32767", previousNumber);
                 continue;
+            }
+
+            if (line.Length > BasicodeStandard.MaxLineLength)
+            {
+                diagnostics.Error(
+                    "BC2003",
+                    $"Line is {line.Length} characters long; BASICODE limits lines to 60 characters",
+                    number);
             }
 
             if (number < BasicodeStandard.FirstProgramLine)
@@ -210,8 +210,7 @@ public static class BasicSource
 
             if ((i == 0 || line[i - 1] is ' ' or ':') &&
                 i + 3 <= line.Length &&
-                line.AsSpan(i, 3).Equals("REM", StringComparison.OrdinalIgnoreCase) &&
-                (i + 3 == line.Length || !char.IsAsciiLetterOrDigit(line[i + 3])))
+                line.AsSpan(i, 3).Equals("REM", StringComparison.OrdinalIgnoreCase))
             {
                 if (line[i] == 'r' || line[i + 1] == 'e' || line[i + 2] == 'm')
                 {

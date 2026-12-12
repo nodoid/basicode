@@ -1,6 +1,7 @@
 # BasiCode4 for Visual Studio 2022 and 2026
 
-A Visual Studio extension for BASICODE-3: it registers `.bas` and `.bascode` files, colourises
+A Visual Studio extension for BASICODE-3: it registers `.bas`, `.bascode`, `.bc1`, `.bc2` and
+`.bc3` files (the archive's own extensions), colourises
 them with the shared TextMate grammar, and adds a native **F5** command that runs the active
 program through the BasiCode4 CLI.
 
@@ -15,7 +16,7 @@ Professional and Enterprise, in both x64 and ARM64 installations.
 
 ## What it registers
 
-- `.bas` and `.bascode` file extensions.
+- `.bas`, `.bascode`, `.bc1`, `.bc2` and `.bc3` file extensions.
 - The `BASICODE` TextMate language, grammar and language configuration.
 - `REM` comments, bracket pairs, auto-closing quotes and snippets.
 - **Tools > Run BASICODE File**, bound to **F5** in the text editor.

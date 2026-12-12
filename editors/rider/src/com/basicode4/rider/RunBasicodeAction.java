@@ -21,7 +21,7 @@ public final class RunBasicodeAction extends AnAction {
         VirtualFile file = event.getData(CommonDataKeys.VIRTUAL_FILE);
         Project project = event.getProject();
         if (file == null || !BasiCode4FileType.INSTANCE.equals(file.getFileType())) {
-            Messages.showWarningDialog(project, "Open a .bas BASICODE file first.", "BasiCode4");
+            Messages.showWarningDialog(project, "Open a BASICODE file (.bas, .bascode, .bc1, .bc2 or .bc3) first.", "BasiCode4");
             return;
         }
 

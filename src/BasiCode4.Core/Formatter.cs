@@ -112,6 +112,11 @@ public static class Formatter
     private static string FormatInput(InputStatement input)
     {
         var name = input.IsString ? input.Name + "$" : input.Name;
+        if (input.Indices is not null)
+        {
+            name += "(" + string.Join(", ", input.Indices.Select(FormatExpr)) + ")";
+        }
+
         return input.Prompt is null ? $"INPUT {name}" : $"INPUT \"{input.Prompt}\"; {name}";
     }
 

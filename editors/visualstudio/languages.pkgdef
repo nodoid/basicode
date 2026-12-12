@@ -1,11 +1,7 @@
+; Registers the TextMate grammar and the language configuration. The content type itself is
+; defined in code (BasiCode4ContentType.cs) together with its file extensions.
 [$RootKey$\TextMate\Repositories]
 "BASICODE4"="$PackageFolder$\Grammars"
 
 [$RootKey$\TextMate\Language Configuration]
 "BASICODE"="$PackageFolder$\language-configuration.json"
-
-[$RootKey$\Languages\File Extensions\.bas]
-@="BASICODE"
-
-[$RootKey$\Languages\File Extensions\.bascode]
-@="BASICODE"

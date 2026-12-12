@@ -7,6 +7,7 @@ import org.jetbrains.annotations.NotNull;
 public final class BasiCode4FileTypeFactory extends FileTypeFactory {
     @Override
     public void createFileTypes(@NotNull FileTypeConsumer consumer) {
-        consumer.consume(BasiCode4FileType.INSTANCE, "bas;bascode");
+        // bc1/bc2/bc3 are the extensions used by the BASICODE broadcast archive.
+        consumer.consume(BasiCode4FileType.INSTANCE, "bas;bascode;bc1;bc2;bc3");
     }
 }

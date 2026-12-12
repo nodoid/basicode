@@ -456,11 +456,18 @@ namespace BasiCode4.VisualStudio
             }
 
             var extension = Path.GetExtension(document.FullName);
-            return string.Equals(extension, ".bas", StringComparison.OrdinalIgnoreCase)
-                   || string.Equals(extension, ".bascode", StringComparison.OrdinalIgnoreCase)
-                ? document
-                : null;
+            return BasicodeExtensions.Contains(extension) ? document : null;
         }
+
+        /// <summary>.bc1/.bc2/.bc3 are the extensions of the broadcast archive.</summary>
+        private static readonly HashSet<string> BasicodeExtensions = new(StringComparer.OrdinalIgnoreCase)
+        {
+            ".bas",
+            ".bascode",
+            ".bc1",
+            ".bc2",
+            ".bc3",
+        };
 
         private static string ResolveCli()
         {

@@ -46,7 +46,6 @@ public class ValidatorTests
     [InlineData("1010 GOTO 2000", "BC3020")]
     [InlineData("1010 GOSUB 999", "BC3021")]
     [InlineData("1010 GOTO 100", "BC3022")]
-    [InlineData("1010 DIM A(N)", "BC3013")]
     [InlineData("1010 DIM A(1, 2, 3)", "BC3010")]
     [InlineData("1010 PRINT A(1, 2, 3)", "BC3010")]
     [InlineData("1010 READ A(1, 2, 3)", "BC3010")]
@@ -67,6 +66,7 @@ public class ValidatorTests
     [InlineData("1010 NEXT", "BC3012")]
     [InlineData("1010 INPUT \"?\"; A", "BC3011")]
     [InlineData("1010 PRINT MID$(\"ABC\", 2)", "BC3017")]
+    [InlineData("1010 DIM A(N)", "BC3013")]
     public void ReportsPortabilityWarnings(string line, string code)
     {
         var result = Load(Header, line, "1020 GOTO 950");

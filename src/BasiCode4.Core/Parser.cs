@@ -156,6 +156,20 @@ public sealed class Parser
 
         while (Current.Type != TokenType.EndOfLine && Current.Type != TokenType.Colon)
         {
+            // Broadcast listings write PRINT with no items (a blank line) and sometimes with a
+            // leading separator, e.g. PRINT: or PRINT;N;" ".
+            if (Current.Type is TokenType.Semicolon or TokenType.Comma)
+            {
+                WarnOnCommaSeparator();
+                _index++;
+                if (Current.Type is TokenType.EndOfLine or TokenType.Colon)
+                {
+                    newLine = false;
+                }
+
+                continue;
+            }
+
             if (Current.Type == TokenType.Keyword && Current.Text == "TAB")
             {
                 _index++;
@@ -169,25 +183,30 @@ public sealed class Parser
                 items.Add(new PrintItem(ParseExpression(), false));
             }
 
-            if (Current.Type == TokenType.Semicolon)
+            if (Current.Type is TokenType.Semicolon or TokenType.Comma)
             {
+                WarnOnCommaSeparator();
                 _index++;
                 if (Current.Type == TokenType.EndOfLine || Current.Type == TokenType.Colon)
                 {
                     newLine = false;
                 }
             }
-            else if (Current.Type == TokenType.Comma)
-            {
-                throw Fail("BASICODE PRINT uses ';' as separator, not ','", Current.Column);
-            }
-            else
-            {
-                break;
-            }
         }
 
         return new PrintStatement(items, newLine);
+    }
+
+    private void WarnOnCommaSeparator()
+    {
+        if (Current.Type == TokenType.Comma)
+        {
+            _diagnostics.Warning(
+                "BC3023",
+                "BASICODE PRINT uses ';' as separator; the comma is read as ';'",
+                _lineNumber,
+                Current.Column);
+        }
     }
 
     private Statement ParseInput()
@@ -202,14 +221,38 @@ public sealed class Parser
         }
 
         var (name, isString) = ParseVariable();
-        return new InputStatement(prompt, name, isString);
+        IReadOnlyList<Expr>? indices = null;
+        if (Current.Type == TokenType.LeftParen)
+        {
+            indices = ParseIndexList();
+        }
+
+        return new InputStatement(prompt, name, isString, indices);
     }
 
     private Statement ParseIf()
     {
         _index++;
         var condition = ParseExpression();
-        ExpectKeyword("THEN");
+
+        // Some listings drop THEN: IF A=B GOTO 100. Others end the line at THEN.
+        if (Current.Type != TokenType.Keyword || Current.Text is not ("THEN" or "GOTO" or "GOSUB"))
+        {
+            throw Fail("Expected 'THEN'", Current.Column);
+        }
+
+        if (Current.Text == "GOTO")
+        {
+            _index++;
+            return new IfStatement(condition, ParseLineNumber(), []);
+        }
+
+        if (Current.Text != "THEN")
+        {
+            return new IfStatement(condition, null, [ParseStatement()]);
+        }
+
+        _index++;
 
         if (Current.Type == TokenType.Number)
         {
@@ -219,6 +262,11 @@ public sealed class Parser
         var body = ParseStatementList();
         if (body.Count == 0)
         {
+            if (Current.Type == TokenType.EndOfLine)
+            {
+                return new IfStatement(condition, null, []);
+            }
+
             throw Fail("IF THEN requires a statement or a line number", Current.Column);
         }
 

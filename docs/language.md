@@ -43,7 +43,8 @@ BASICODE translators. Use `basicode format --write` to produce a canonical file.
 1030 A(1,2) = 42
 ```
 
-`LET` is optional. Arrays must be dimensioned with `DIM` and use zero-based indices.
+`LET` is optional. Arrays must be dimensioned with `DIM` and use zero-based indices. A variable that
+has not been assigned yet reads as `0` (numeric) or `""` (string), as classic BASIC does.
 
 ### PRINT
 
@@ -188,7 +189,9 @@ Built-in functions:
 | `RIGHT$(s$,n)` | last n characters |
 | `MID$(s$,start[,len])` | substring; the two-argument form needs second-edition BASICODE |
 
-`LEFT$`, `RIGHT$` and `MID$` validate their bounds at run time.
+`LEFT$` and `RIGHT$` clamp a length that runs past the end of the string, `LEFT$` returns `""` for a
+length of zero or less, and `VAL` reads the leading number and yields `0` when there is none -- the
+lenient behaviour the archived broadcast programs expect. `MID$` validates its start and length.
 
 ## Runtime library
 

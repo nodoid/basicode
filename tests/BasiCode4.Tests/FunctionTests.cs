@@ -57,11 +57,6 @@ public class FunctionTests
     [InlineData("LEN(1)", "String argument")]
     [InlineData("LOG(0)", "LOG")]
     [InlineData("SQR(-1)", "SQR")]
-    [InlineData("VAL(\"ABC\")", "VAL")]
-    [InlineData("VAL(\"\")", "VAL")]
-    [InlineData("LEFT$(\"A\", 0)", "LEFT$")]
-    [InlineData("LEFT$(\"A\", 2)", "LEFT$")]
-    [InlineData("LEFT$(\"AB\", 1.5)", "Whole-number")]
     [InlineData("RIGHT$(\"A\", 0)", "RIGHT$")]
     [InlineData("RIGHT$(\"A\", 300)", "RIGHT$")]
     [InlineData("MID$(\"ABC\", 0)", "MID$")]
@@ -72,6 +67,17 @@ public class FunctionTests
     {
         var error = TestSupport.RunFails(Program("1010 PRINT " + call));
         Assert.Contains(message, error.Message);
+    }
+
+    [Fact]
+    public void ReadsValLikeBasicAndClampsLeft()
+    {
+        var output = TestSupport.Run(Program(
+            "1010 PRINT VAL(\"12.5KG\"); VAL(\"\"); VAL(\"ABC\")",
+            "1020 PRINT \"[\" + LEFT$(\"AB\", 0) + \"]\"",
+            "1030 PRINT \"[\" + LEFT$(\"AB\", 9) + \"]\"",
+            "1040 PRINT \"[\" + LEFT$(\"AB\", 1.5) + \"]\""), out _);
+        Assert.Equal("12.500\n[]\n[AB]\n[A]\n", output);
     }
 
     [Fact]
