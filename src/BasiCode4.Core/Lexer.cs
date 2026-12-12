@@ -122,7 +122,14 @@ public sealed class Lexer
             }
         }
 
-        var text = _text[start.._position];
+        var end = _position;
+        // A machine's single/double precision marker may follow the literal (36525!, 1.5#).
+        if (Current is '!' or '#')
+        {
+            _position++;
+        }
+
+        var text = _text[start..end];
         var value = double.Parse(text, System.Globalization.CultureInfo.InvariantCulture);
         _tokens.Add(new Token(TokenType.Number, text, value, column));
     }
@@ -140,12 +147,19 @@ public sealed class Lexer
             _position++;
         }
 
-        if (Current == '$')
+        // A trailing $ belongs to the name; a # or ! precision marker does not, so SR# is SR.
+        var end = _position;
+        if (Current is '$' or '#' or '!')
         {
+            if (Current == '$')
+            {
+                end = _position + 1;
+            }
+
             _position++;
         }
 
-        var text = _text[start.._position];
+        var text = _text[start..end];
         var upper = text.ToUpperInvariant();
 
         // BASICODE needs no spaces between keywords and variables, so a run that is not a single
@@ -286,10 +300,14 @@ public sealed class Lexer
             var length = remaining.Length > 1 && char.IsAsciiLetterOrDigit(remaining[1]) ? 2 : 1;
             var name = _text.Substring(_position, length);
             _position += length;
-            if (_position < end && _text[_position] == '$')
+            if (_position < end && _text[_position] is '$' or '#' or '!')
             {
+                if (_text[_position] == '$')
+                {
+                    name += "$";
+                }
+
                 _position++;
-                name += "$";
             }
 
             _tokens.Add(new Token(TokenType.Identifier, name.ToUpperInvariant(), 0, tokenColumn));

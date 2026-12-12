@@ -150,6 +150,25 @@ F5 uses the standard DAP UI: breakpoints in the gutter, step controls, Variables
 and the Debug Console. See [debugging.md](debugging.md). For interactive programs, use the
 **BASICODE: Run File** command, which opens an integrated terminal and runs `basicode run`.
 
+## Breakpoints
+
+| Editor | Set a breakpoint | Stop |
+| --- | --- | --- |
+| VS Code | `F9`, the gutter dot, or **Run > Toggle Breakpoint** | paused in the gutter, Variables and Watch populated, Debug Console usable |
+| Visual Studio | `F9`, **Tools > Toggle BASICODE Breakpoint** (command `ToggleBASICODEBreakpoint`) | the BASICODE output pane shows `BASICODE: paused at line 1010 (breakpoint)` |
+| Rider | not supported by this plugin | use VS Code or Visual Studio to debug; Rider runs and bundles only |
+
+VS Code sends `setBreakpoints` over DAP when the session starts, so a breakpoint added while
+paused takes effect on the next `continue`. Visual Studio has no DAP host, so the package keeps its
+own store in `%LOCALAPPDATA%\BasiCode4\breakpoints.json`, keyed by the full file path; **Run
+BASICODE File** reads that file for the program and logs `BASICODE: breakpoints at line 2` before
+running. Breakpoints there are toggled per editor line, stored as physical lines, and cleared by
+toggling the same line again.
+
+Breakpoints are physical editor lines, as documented in [debugging.md](debugging.md#breakpoints);
+a breakpoint on a blank or comment-only line is accepted but never fires. `F10` steps over,
+`F11` steps into and `Shift+F11` steps out in both IDEs.
+
 ## Installer contents
 
 | Package | Contents |

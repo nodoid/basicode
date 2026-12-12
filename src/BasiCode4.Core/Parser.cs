@@ -23,6 +23,29 @@ public sealed class Parser
 
     public static IReadOnlyList<Statement> ParseLine(string content, int lineNumber, int contentColumn, DiagnosticBag diagnostics)
     {
+        var trimmed = content.Trim();
+        if (trimmed.Length > 0 && trimmed.All(c => c == '#'))
+        {
+            // Listings often decorate a program with a ruler of # between sections.
+            diagnostics.Warning(
+                "BC1010",
+                "Line is decoration, not BASIC; it is kept as a comment",
+                lineNumber,
+                contentColumn);
+            return [new RemStatement(trimmed)];
+        }
+
+        if (trimmed.StartsWith('*'))
+        {
+            // *GDUMP and friends call machine code; there is nothing to run here.
+            diagnostics.Warning(
+                "BC1011",
+                $"Machine-specific command '{trimmed}' is not BASIC; it is kept as a comment",
+                lineNumber,
+                contentColumn);
+            return [new RemStatement(trimmed)];
+        }
+
         var tokens = Lexer.Tokenize(content, contentColumn, lineNumber, diagnostics);
         var parser = new Parser(tokens, diagnostics, lineNumber);
         return parser.ParseStatementList();

@@ -205,6 +205,30 @@ public class LexerParserTests
     }
 
     [Fact]
+    public void DropsPrecisionMarkersFromNamesAndLiterals()
+    {
+        var tokens = Lex("SR#=36525!: PRINT SR!; 1.5#; Z$");
+
+        Assert.DoesNotContain(tokens, t => t.Text.Contains('#') || t.Text.Contains('!'));
+        Assert.Equal(2, tokens.Count(t => t.Type == TokenType.Identifier && t.Text == "SR"));
+        Assert.Contains(tokens, t => t.Type == TokenType.Identifier && t.Text == "Z$");
+        Assert.Contains(tokens, t => t.Type == TokenType.Number && t.NumberValue == 36525);
+        Assert.Contains(tokens, t => t.Type == TokenType.Number && t.NumberValue == 1.5);
+    }
+
+    [Fact]
+    public void KeepsDecorationAndMachineCommandsAsComments()
+    {
+        var decoration = Parse("##########", out var decorationBag);
+        Assert.IsType<RemStatement>(Assert.Single(decoration));
+        Assert.Contains(decorationBag.Items, d => d.Code == "BC1010");
+
+        var command = Parse("*GDUMP", out var commandBag);
+        Assert.Equal("*GDUMP", Assert.IsType<RemStatement>(Assert.Single(command)).Text);
+        Assert.Contains(commandBag.Items, d => d.Code == "BC1011");
+    }
+
+    [Fact]
     public void SplitsAVariableFromTheKeywordThatFollowsIt()
     {
         var branch = Assert.IsType<IfStatement>(Parse("IFA3=ATHEN GOTO6690", out var bag)[0]);

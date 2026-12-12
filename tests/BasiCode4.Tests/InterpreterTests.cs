@@ -144,6 +144,11 @@ public class InterpreterTests
             "1040 NEXT J, I"), out _);
         Assert.Equal("11\n12\n21\n22\n", nested);
 
+        var precision = Run(Program(
+            "1010 A=1: A#=2: A!=3",
+            "1020 PRINT A; A#; A!"), out _);
+        Assert.Equal("333\n", precision);
+
         var stepped = Run(Program(
             "1010 FOR I = 1 TO 5 STEP 2",
             "1020 PRINT I;",

@@ -136,11 +136,17 @@ existing non-empty output directory is never overwritten (`exit 2`).
   are reported as warnings; a missing target only fails if that path is executed. The embedded
   program is not re-checked for line length at startup. Syntax and charset errors still stop the
   bundle, and `check`/`format` keep the full strict rule set for saved files.
+- Listing-only forms that cannot change execution are read rather than rejected. A machine's `#`
+  or `!` precision marker is dropped, so `SR#=36525!` is read as `SR=36525`; a ruler line of `#`
+  between sections and a machine-code command such as `*GDUMP` are kept as comments, with a
+  warning. `check` and `format` still emit plain BASICODE names and numbers, so a saved file loads
+  in a classic translator.
 
-Against the broadcast archive this bundles **325 of 329** BASICODE-3 programs and **214 of 227**
-BASICODE-2 programs (`scripts/fetch-basicode-examples.sh`). The remaining files have genuine
-defects: control characters, stray `#`, `!` or `.` tokens, missing `=` signs and `INPUT` variable
-lists. To see which ones fail on your copy:
+Against the broadcast archive this bundles **327 of 329** BASICODE-3 programs and **214 of 227**
+BASICODE-2 programs (`scripts/fetch-basicode-examples.sh`). The two remaining BASICODE-3 files are
+GW-BASIC programs (`ELSE`, `CDBL`, `STR$`), not BASICODE; the BASICODE-2 failures have control
+characters, stray `.` tokens, missing `=` signs and `INPUT` variable lists. To see which ones fail on
+your copy:
 
 ```bash
 for f in $(find examples/basicode -iname '*.bc3'); do
