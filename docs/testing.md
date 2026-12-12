@@ -27,10 +27,10 @@ method** threshold. The Cobertura report is written to `coverage/coverage.cobert
 
 ```
 Test Run Successful.
-Total tests: 307
-Passed: 307
-Line coverage:   98.1%
-Branch coverage: 94.9%
+Total tests: 312
+Passed: 312
+Line coverage:   98.0%
+Branch coverage: 94.7%
 Method coverage: 99.7%
 ```
 
@@ -51,8 +51,9 @@ for f in $(find examples/basicode -iname '*.bc3'); do
 done
 ```
 
-Currently 319 of 329 BASICODE-3 programs and 176 of 227 BASICODE-2 programs bundle; the failures
-are jumps to missing lines, stray punctuation and non-BASIC bytes in the archive itself.
+Currently 325 of 329 BASICODE-3 programs and 214 of 227 BASICODE-2 programs bundle; the failures are
+control characters, stray `#`/`!`/`.` tokens, missing `=` signs and `INPUT` variable lists in the
+archive itself.
 
 ### Test layout
 

@@ -74,7 +74,7 @@ public static class Formatter
         IfStatement branch => FormatIf(branch),
         ForStatement loop => $"FOR {loop.Name} = {FormatExpr(loop.From)} TO {FormatExpr(loop.To)}" +
                              (loop.Step is null ? string.Empty : $" STEP {FormatExpr(loop.Step)}"),
-        NextStatement next => next.Name is null ? "NEXT" : $"NEXT {next.Name}",
+        NextStatement next => next.Names.Count == 0 ? "NEXT" : "NEXT " + string.Join(", ", next.Names),
         RemStatement rem => rem.Text.Length == 0 ? "REM" : $"REM {rem.Text}",
         EndStatement => "END",
         StopStatement => "STOP",

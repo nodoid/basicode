@@ -47,6 +47,13 @@ public class FunctionTests
             output.TrimEnd('\n').Split('\n'));
     }
 
+    [Fact]
+    public void RightWithOneArgumentReturnsTheLastCharacter()
+    {
+        var output = TestSupport.Run(Program("1010 PRINT RIGHT$(\"ABCD\")"), out _);
+        Assert.Equal("D\n", output);
+    }
+
     [Theory]
     [InlineData("ABS(\"X\")", "Numeric argument")]
     [InlineData("ASC(1)", "String argument")]

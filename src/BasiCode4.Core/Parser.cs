@@ -28,12 +28,23 @@ public sealed class Parser
         return parser.ParseStatementList();
     }
 
+    /// <summary>Keywords that begin a statement, so a separator is optional before them.</summary>
+    private static readonly HashSet<string> StatementKeywords = new(StringComparer.Ordinal)
+    {
+        "PRINT", "INPUT", "GOTO", "GOSUB", "RETURN", "IF", "FOR", "NEXT", "REM", "END",
+        "STOP", "RUN", "DIM", "READ", "DATA", "RESTORE", "ON", "DEF", "LET",
+    };
+
+    private static bool StartsStatement(string keyword) => StatementKeywords.Contains(keyword);
+
     private List<Statement> ParseStatementList()
     {
         var statements = new List<Statement>();
         while (Current.Type != TokenType.EndOfLine)
         {
-            if (Current.Type == TokenType.Colon)
+            // Broadcast listings also separate statements with `;` and start a trailing comment
+            // with a bare REM (`GOTO 20 REM name`), so both count as separators here.
+            if (Current.Type is TokenType.Colon or TokenType.Semicolon)
             {
                 _index++;
                 continue;
@@ -49,14 +60,15 @@ public sealed class Parser
                 SkipToEndOfStatement();
             }
 
-            if (Current.Type == TokenType.Colon)
+            // `REM` and any statement keyword also start a new statement: archive listings write
+            // `GOTO 20 REM name` and run statements together as `GOSUB100PRINT"X"`.
+            if (Current.Type is TokenType.Colon or TokenType.Semicolon ||
+                (Current.Type == TokenType.Keyword && StartsStatement(Current.Text)))
             {
-                _index++;
+                continue;
             }
-            else
-            {
-                break;
-            }
+
+            break;
         }
 
         if (Current.Type != TokenType.EndOfLine)
@@ -167,6 +179,14 @@ public sealed class Parser
                     newLine = false;
                 }
 
+                // `PRINT B$; GOSUB 100`: the separator ends this PRINT without a newline and the
+                // next statement follows without its own colon.
+                if (Current.Type == TokenType.Keyword && StartsStatement(Current.Text))
+                {
+                    newLine = false;
+                    break;
+                }
+
                 continue;
             }
 
@@ -190,6 +210,12 @@ public sealed class Parser
                 if (Current.Type == TokenType.EndOfLine || Current.Type == TokenType.Colon)
                 {
                     newLine = false;
+                }
+
+                if (Current.Type == TokenType.Keyword && StartsStatement(Current.Text))
+                {
+                    newLine = false;
+                    break;
                 }
             }
         }
@@ -299,13 +325,20 @@ public sealed class Parser
     private Statement ParseNext()
     {
         _index++;
-        string? name = null;
-        if (Current.Type == TokenType.Identifier)
+        var names = new List<string?>();
+        while (Current.Type == TokenType.Identifier)
         {
-            (name, _) = ParseVariable();
+            var (name, _) = ParseVariable();
+            names.Add(name);
+            if (Current.Type != TokenType.Comma)
+            {
+                break;
+            }
+
+            _index++;
         }
 
-        return new NextStatement(name);
+        return new NextStatement(names);
     }
 
     private Statement ParseRem()
@@ -717,7 +750,7 @@ public sealed class Parser
 
         Expect(TokenType.RightParen, "Expected ')' after function arguments");
 
-        var expected = name is "LEFT$" or "RIGHT$" ? 2 : name == "MID$" ? -1 : 1;
+        var expected = name == "LEFT$" ? 2 : name is "MID$" or "RIGHT$" ? -1 : 1;
 
         if (expected > 0 && arguments.Count != expected)
         {
@@ -727,6 +760,12 @@ public sealed class Parser
         if (name == "MID$" && arguments.Count is not (2 or 3))
         {
             throw Fail("Function MID$ expects 2 or 3 arguments", token.Column);
+        }
+
+        // RIGHT$(A$) is the last character; some listings omit the length.
+        if (name == "RIGHT$" && arguments.Count is not (1 or 2))
+        {
+            throw Fail("Function RIGHT$ expects 1 or 2 arguments", token.Column);
         }
 
         return new CallExpr(name, arguments);

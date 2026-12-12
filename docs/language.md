@@ -88,7 +88,8 @@ ON N GOSUB 1600, 1700
   list when true. There is no `ELSE`.
 - `ON n GOTO/GOSUB l1,l2,...` selects the *n*th target. Out-of-range selectors fall through.
 - Only `GOTO 20` and `GOTO 950` may target lines below 1000. `GOSUB` may target the runtime
-  entry points listed below.
+  entry points listed below, and `GOSUB 20` (initialise) and `GOSUB 950` (end), which the archive
+  uses.
 
 ### Loops
 
@@ -98,8 +99,9 @@ PRINT I
 NEXT I
 ```
 
-`STEP` is supported. `NEXT` should name its variable (`BC3012` warning otherwise). The loop
-variable is a normal numeric variable after the loop finishes.
+`STEP` is supported. `NEXT` should name its variable (`BC3012` warning otherwise), and
+`NEXT J, I` closes several loops in one statement, stepping the outer one once the inner finishes.
+The loop variable is a normal numeric variable after the loop finishes.
 
 ### Data
 
@@ -186,7 +188,7 @@ Built-in functions:
 | `LEN(s$)` | string length |
 | `VAL(s$)` | numeric value of a string |
 | `LEFT$(s$,n)` | first n characters |
-| `RIGHT$(s$,n)` | last n characters |
+| `RIGHT$(s$,n)` | last n characters; `RIGHT$(s$)` is the last character |
 | `MID$(s$,start[,len])` | substring; the two-argument form needs second-edition BASICODE |
 
 `LEFT$` and `RIGHT$` clamp a length that runs past the end of the string, `LEFT$` returns `""` for a

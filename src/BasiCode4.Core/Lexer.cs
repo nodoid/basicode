@@ -150,7 +150,8 @@ public sealed class Lexer
 
         // BASICODE needs no spaces between keywords and variables, so a run that is not a single
         // word is split, e.g. GOTO20, FORI=1TO10 or DIMM$(12).
-        if (IsSingleWord(upper) || LongestSplitWord(upper) is null)
+        if (IsSingleWord(upper) ||
+            (LongestSplitWord(upper) is null && !TrySplitVariableAndKeyword(upper, out _, out _)))
         {
             EmitWord(upper, column);
             return;
@@ -172,6 +173,39 @@ public sealed class Lexer
         }
 
         return stem.Length == 1 || char.IsAsciiLetterOrDigit(stem[1]);
+    }
+
+    /// <summary>
+    /// Splits a run that starts with a variable and ends with a keyword, as compact listings write
+    /// <c>IFA3=ATHEN GOTO6690</c> for <c>IF A3=A THEN GOTO 6690</c>.
+    /// </summary>
+    private static bool TrySplitVariableAndKeyword(string upper, out string variable, out string keyword)
+    {
+        variable = string.Empty;
+        keyword = string.Empty;
+        foreach (var length in (int[])[1, 2])
+        {
+            if (upper.Length <= length)
+            {
+                return false;
+            }
+
+            var name = upper[..length];
+            if (!IsVariableName(name))
+            {
+                continue;
+            }
+
+            var following = LongestSplitWord(upper[length..]);
+            if (following is not null)
+            {
+                variable = name;
+                keyword = following;
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private static string? LongestSplitWord(string upper)
@@ -231,6 +265,21 @@ public sealed class Lexer
                 }
 
                 _tokens.Add(new Token(TokenType.Keyword, keyword, 0, tokenColumn));
+                continue;
+            }
+
+            if (TrySplitVariableAndKeyword(remaining.ToUpperInvariant(), out var variable, out var following))
+            {
+                _position += variable.Length;
+                _tokens.Add(new Token(TokenType.Identifier, variable, 0, tokenColumn));
+                _position += following.Length;
+                if (following is "REM" or "DATA")
+                {
+                    EmitWord(following, tokenColumn + variable.Length);
+                    return;
+                }
+
+                _tokens.Add(new Token(TokenType.Keyword, following, 0, tokenColumn + variable.Length));
                 continue;
             }
 

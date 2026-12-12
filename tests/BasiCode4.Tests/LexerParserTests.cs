@@ -197,8 +197,41 @@ public class LexerParserTests
         var plain = Assert.IsType<ForStatement>(Parse("FOR J = 1 TO 2", out _)[0]);
         Assert.Null(plain.Step);
 
-        Assert.Equal("I", Assert.IsType<NextStatement>(Parse("NEXT I", out _)[0]).Name);
-        Assert.Null(Assert.IsType<NextStatement>(Parse("NEXT", out _)[0]).Name);
+        Assert.Equal(["I"], Assert.IsType<NextStatement>(Parse("NEXT I", out _)[0]).Names);
+        Assert.Empty(Assert.IsType<NextStatement>(Parse("NEXT", out _)[0]).Names);
+        Assert.Equal(
+            ["J", "I"],
+            Assert.IsType<NextStatement>(Parse("NEXT J, I", out _)[0]).Names);
+    }
+
+    [Fact]
+    public void SplitsAVariableFromTheKeywordThatFollowsIt()
+    {
+        var branch = Assert.IsType<IfStatement>(Parse("IFA3=ATHEN GOTO6690", out var bag)[0]);
+        Assert.Equal(6690, Assert.IsType<GotoStatement>(branch.Body[0]).TargetLine);
+        Assert.Empty(bag.Items);
+    }
+
+    [Fact]
+    public void ParsesStatementsWrittenWithoutASeparator()
+    {
+        var statements = Parse("GOSUB100PRINT\"X\"", out var bag);
+
+        Assert.Equal(2, statements.Count);
+        Assert.IsType<GosubStatement>(statements[0]);
+        Assert.IsType<PrintStatement>(statements[1]);
+        Assert.Empty(bag.Items);
+    }
+
+    [Fact]
+    public void PrintCanEndWhereAFollowingStatementStarts()
+    {
+        var statements = Parse("PRINT B$; GOSUB100", out var bag);
+
+        Assert.Equal(2, statements.Count);
+        Assert.False(Assert.IsType<PrintStatement>(statements[0]).NewLine);
+        Assert.IsType<GosubStatement>(statements[1]);
+        Assert.Empty(bag.Items);
     }
 
     [Fact]

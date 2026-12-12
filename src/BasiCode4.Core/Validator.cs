@@ -158,13 +158,19 @@ public static class ProgramValidator
                 break;
 
             case NextStatement next:
-                if (next.Name is null)
+                if (next.Names.Count == 0)
                 {
                     diagnostics.Warning("BC3012", "NEXT should name its loop variable for BASICODE portability", line);
                 }
                 else
                 {
-                    CheckVariable(next.Name, line, diagnostics);
+                    foreach (var name in next.Names)
+                    {
+                        if (name is not null)
+                        {
+                            CheckVariable(name, line, diagnostics);
+                        }
+                    }
                 }
 
                 break;

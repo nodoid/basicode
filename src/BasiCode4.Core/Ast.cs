@@ -60,7 +60,8 @@ public sealed record IfStatement(Expr Condition, int? TargetLine, IReadOnlyList<
 
 public sealed record ForStatement(string Name, Expr From, Expr To, Expr? Step) : Statement;
 
-public sealed record NextStatement(string? Name) : Statement;
+/// <summary>"NEXT" closes the innermost loop; "NEXT J, I" closes several in one statement.</summary>
+public sealed record NextStatement(IReadOnlyList<string?> Names) : Statement;
 
 public sealed record RemStatement(string Text) : Statement;
 

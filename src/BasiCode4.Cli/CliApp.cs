@@ -180,11 +180,12 @@ public static class CliApp
     /// <summary>Runs a program that was embedded in a runtime executable.</summary>
     public static int RunBundled(string source, TextReader input, TextWriter output, TextWriter error)
     {
-        // The payload was validated when it was bundled; the 60-column interchange rule no longer
-        // applies, and canonical spacing can push an archive line past it.
+        // The payload was validated when it was bundled and the interchange rules no longer apply,
+        // so those diagnostics would only repeat on every run.
         var loaded = BasicSource.Parse(source, allowLongLines: true);
-        ReportDiagnostics(loaded.Diagnostics, error);
-        if (!loaded.Success)
+        var diagnostics = loaded.Diagnostics.Where(diagnostic => !IsRuntimeTolerated(diagnostic)).ToList();
+        ReportDiagnostics(diagnostics, error);
+        if (loaded.Program is null || diagnostics.Any(d => d.Severity == DiagnosticSeverity.Error))
         {
             return 1;
         }
@@ -250,8 +251,7 @@ public static class CliApp
         // the runtime reserves, and GOTO targets outside the portable 20/950 pair.
         var loaded = BasicSource.LoadFile(file, allowLongLines: true);
         var diagnostics = loaded.Diagnostics
-            .Select(diagnostic => diagnostic.Severity == DiagnosticSeverity.Error &&
-                                  RuntimeTolerantCodes.Contains(diagnostic.Code)
+            .Select(diagnostic => IsRuntimeTolerated(diagnostic)
                 ? diagnostic with { Severity = DiagnosticSeverity.Warning }
                 : diagnostic)
             .ToList();
@@ -338,13 +338,22 @@ public static class CliApp
 
     /// <summary>
     /// Diagnostics that prevent a file from being loaded by a 1980s translator but not from running
-    /// here: reserved runtime variable names and non-portable GOTO targets.
+    /// here: reserved runtime variable names, lowercase source, empty numbered lines, and jumps or
+    /// runtime calls whose target is missing. A missing target only fails if that path is executed.
     /// </summary>
     private static readonly HashSet<string> RuntimeTolerantCodes = new(StringComparer.Ordinal)
     {
+        "BC2008",
+        "BC3000",
+        "BC3010",
         "BC3019",
+        "BC3020",
+        "BC3021",
         "BC3022",
     };
+
+    private static bool IsRuntimeTolerated(Diagnostic diagnostic) =>
+        diagnostic.Severity == DiagnosticSeverity.Error && RuntimeTolerantCodes.Contains(diagnostic.Code);
 
     private static void MakeExecutable(string path)
     {

@@ -402,6 +402,23 @@ public class BundleTests
     }
 
     [Fact]
+    public void RunBundledIgnoresInterchangeDiagnostics()
+    {
+        var output = new StringWriter();
+        var error = new StringWriter();
+
+        var code = CliApp.RunBundled(
+            "1000 A=1000: GOTO 20: REM T\n1010 ST=7: PRINT ST\n1020 GOTO 950",
+            new StringReader(string.Empty),
+            output,
+            error);
+
+        Assert.Equal(0, code);
+        Assert.Equal("7\n", output.ToString());
+        Assert.Equal(string.Empty, error.ToString());
+    }
+
+    [Fact]
     public void RunBundledReportsRuntimeErrors()
     {
         var output = new StringWriter();

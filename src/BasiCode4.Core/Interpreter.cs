@@ -344,15 +344,30 @@ public sealed class Interpreter
 
     private int? Next(NextStatement next)
     {
+        // `NEXT J, I` is `NEXT J: NEXT I`: the outer loop only steps once the inner one is done.
+        for (var i = 0; i < Math.Max(1, next.Names.Count); i++)
+        {
+            var jump = StepLoop(next.Names.Count == 0 ? null : next.Names[Math.Min(i, next.Names.Count - 1)]);
+            if (jump is not null)
+            {
+                return jump;
+            }
+        }
+
+        return null;
+    }
+
+    private int? StepLoop(string? name)
+    {
         if (_loops.Count == 0)
         {
             throw Error("NEXT without FOR");
         }
 
         var frame = _loops[^1];
-        if (next.Name is not null && !string.Equals(next.Name, frame.Name, StringComparison.Ordinal))
+        if (name is not null && !string.Equals(name, frame.Name, StringComparison.Ordinal))
         {
-            throw Error($"NEXT {next.Name} does not match FOR {frame.Name}");
+            throw Error($"NEXT {name} does not match FOR {frame.Name}");
         }
 
         var key = Key(frame.Name, false);
@@ -702,7 +717,7 @@ public sealed class Interpreter
             "LEN" => Value.FromNumber(TextArg(args[0]).Length),
             "VAL" => Val(TextArg(args[0])),
             "LEFT$" => Left(TextArg(args[0]), IntegerArg(args[1])),
-            "RIGHT$" => Right(TextArg(args[0]), IntegerArg(args[1])),
+            "RIGHT$" => Right(TextArg(args[0]), args.Length > 1 ? IntegerArg(args[1]) : 1),
             "MID$" => Mid(TextArg(args[0]), IntegerArg(args[1]), args.Length > 2 ? IntegerArg(args[2]) : (int?)null),
             _ => throw Error($"Unknown function {call.Name}"),
         };

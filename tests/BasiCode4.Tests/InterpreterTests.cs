@@ -137,6 +137,13 @@ public class InterpreterTests
             "1030 NEXT I"), out _);
         Assert.Equal("321", down);
 
+        var nested = Run(Program(
+            "1010 FOR I = 1 TO 2",
+            "1020 FOR J = 1 TO 2",
+            "1030 PRINT I; J",
+            "1040 NEXT J, I"), out _);
+        Assert.Equal("11\n12\n21\n22\n", nested);
+
         var stepped = Run(Program(
             "1010 FOR I = 1 TO 5 STEP 2",
             "1020 PRINT I;",
