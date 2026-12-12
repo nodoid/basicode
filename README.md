@@ -27,7 +27,7 @@ Publish a standalone CLI, or build the per-platform runtimes used for runnable f
 
 ```bash
 dotnet publish src/BasiCode4.Cli -c Release -r osx-arm64 --self-contained -o dist/cli/osx-arm64
-./scripts/build-runtimes.sh   # osx-arm64, osx-x64, win-x64, win-arm64 in dist/runtimes/
+./scripts/build-runtimes.sh   # Windows, macOS and Linux (glibc, musl, 32-bit ARM) in dist/runtimes/
 ```
 
 Turn a program into a runnable file (no .NET or BASICODE install needed on the target machine):

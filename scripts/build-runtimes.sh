@@ -5,7 +5,7 @@ set -euo pipefail
 
 root="$(cd "$(dirname "$0")/.." && pwd)"
 project="$root/src/BasiCode4.Cli/BasiCode4.Cli.csproj"
-rids="${RIDS:-osx-arm64 osx-x64 linux-x64 linux-arm64 win-x64 win-arm64}"
+rids="${RIDS:-osx-arm64 osx-x64 linux-x64 linux-arm64 linux-arm linux-musl-x64 linux-musl-arm64 win-x64 win-arm64}"
 
 for rid in $rids; do
   out="$root/dist/runtimes/$rid"

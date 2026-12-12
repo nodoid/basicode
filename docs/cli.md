@@ -91,9 +91,14 @@ basicode bundle examples/hello.bas --runtime dist/runtimes/win-arm64/basicode.ex
 
 Creates a single runnable file: a self-contained BasiCode4 runtime with the canonical form of the
 program appended. Windows (`win-x64`, `win-arm64`), macOS (`osx-arm64`, `osx-x64`) and Linux
-(`linux-x64`, `linux-arm64`) runtimes are built by `scripts/build-runtimes.sh` into
-`dist/runtimes/<rid>/`. The target machine needs neither .NET nor an installed BasiCode4 copy.
-Any host can bundle for any runtime, so a macOS build machine can produce a Windows `.exe`.
+(`linux-x64`, `linux-arm64`, `linux-arm`, `linux-musl-x64`, `linux-musl-arm64`) runtimes are built by
+`scripts/build-runtimes.sh` into `dist/runtimes/<rid>/`. The target machine needs neither .NET nor an
+installed BasiCode4 copy. Any host can bundle for any runtime, so a macOS build machine can produce
+a Windows `.exe`.
+
+The `linux-musl-*` builds are for Alpine and other musl distributions; `linux-arm` covers 32-bit ARM
+boards. BSD (FreeBSD, OpenBSD, NetBSD) is not available: the .NET SDK ships no runtime packs for
+those RIDs and the community FreeBSD port is still on .NET 10, while BasiCode4 targets .NET 11.
 
 - The program is loaded and validated first; errors exit 1 and no file is written.
 - `--runtime` selects the runtime, otherwise `BASICODE_RUNTIME`, otherwise `basicode-runtime`
