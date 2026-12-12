@@ -162,7 +162,22 @@ public class BascoderTests
     [Fact]
     public void InvalidRuntimeRoutinesAreReported()
     {
-        Assert.Contains("runtime routine", TestSupport.RunFails(Program("1010 GOSUB 950")).Message);
+        Assert.Contains("runtime routine", TestSupport.RunFails(Program("1010 GOSUB 10")).Message);
         Assert.Contains("runtime routine", TestSupport.RunFails(Program("1010 GOSUB 999")).Message);
+    }
+
+    [Fact]
+    public void GosubToTheInitialisationAndEndEntriesWorks()
+    {
+        var output = TestSupport.Run(
+            Program(
+                "1010 GOSUB 20",
+                "1020 PRINT \"AFTER\"",
+                "1030 GOSUB 950",
+                "1040 PRINT \"NEVER\""),
+            new StringTerminal(),
+            out _);
+
+        Assert.Equal("AFTER\n", output);
     }
 }

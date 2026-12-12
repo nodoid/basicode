@@ -129,9 +129,23 @@ existing non-empty output directory is never overwritten (`exit 2`).
   `dotnet publish` without `-r`) falls back to the launcher directory described above.
 - `-o`/`--output` sets the destination; the default is the program name beside the source, with
   `.exe` when the runtime is a Windows executable.
-- Lines longer than 60 characters do not stop a bundle. The executable never travels through the
-tape interchange format, so `BC4001` is ignored and the embedded program is not re-checked for it
-at startup; `check` and `format` still enforce the limit on saved files.
+- Interchange-only rules do not stop a bundle, because the result runs here instead of travelling
+  as a tape file. Long lines (60 columns) are accepted, variable names the runtime reserves
+  (`BC3019`) are read as ordinary variables, and GOTO targets outside the portable 20/950 pair
+  (`BC3022`) are followed. They are reported as warnings, never silently, and the embedded program
+  is not re-checked for line length at startup. Syntax, charset and missing-target errors still
+  stop the bundle, and `check`/`format` keep the full strict rule set for saved files.
+
+Against the broadcast archive this bundles **319 of 329** BASICODE-3 programs and **176 of 227**
+BASICODE-2 programs (`scripts/fetch-basicode-examples.sh`). The remaining files have genuine
+defects: jumps to lines that do not exist, stray punctuation and characters that are not BASIC at
+all. To see which ones fail on your copy:
+
+```bash
+for f in $(find examples/basicode -iname '*.bc3'); do
+  basicode bundle "$f" -o /tmp/probe.bin >/dev/null || echo "$f"
+done
+```
 - The output is made executable on macOS. Arguments passed to the bundled file are ignored.
 
 A bundled executable runs its embedded program immediately, so `basicode bundle` must not be used
@@ -167,7 +181,8 @@ Common checks:
 - `BC3018` invalid variable name.
 - `BC3019` reserved runtime variable name.
 - `BC3020` jump to a missing program line.
-- `BC3021` `GOSUB` to an unknown runtime routine.
+- `BC3021` `GOSUB` to an unknown runtime routine; 20 and 950, the initialisation and end entries,
+  are allowed.
 - `BC3022` `GOTO` below 1000 other than 20 or 950.
 
 ## Examples

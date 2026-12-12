@@ -27,16 +27,32 @@ method** threshold. The Cobertura report is written to `coverage/coverage.cobert
 
 ```
 Test Run Successful.
-Total tests: 264
-Passed: 264
-Line coverage:   99.8%
-Branch coverage: 96.5%
-Method coverage: 100%
+Total tests: 307
+Passed: 307
+Line coverage:   98.1%
+Branch coverage: 94.9%
+Method coverage: 99.7%
 ```
 
 The suite covers the lexer/parser diagnostics, the file-format rules, validator codes, formatter
 precedence and line limits, interpreter semantics, all implemented runtime subroutines, terminal
-adapters, CLI commands and exit codes, and the DAP server end to end over memory streams.
+adapters, CLI commands and exit codes, bundle runtime discovery, and the DAP server end to end over
+memory streams.
+
+### Broadcast archive survey
+
+`scripts/fetch-basicode-examples.sh` downloads more than a thousand programs from the BASICODE
+collection. Bundling them all is the quickest regression check for the loader, formatter and
+runtime resolution together:
+
+```bash
+for f in $(find examples/basicode -iname '*.bc3'); do
+  basicode bundle "$f" -o /tmp/probe.bin >/dev/null || echo "$f"
+done
+```
+
+Currently 319 of 329 BASICODE-3 programs and 176 of 227 BASICODE-2 programs bundle; the failures
+are jumps to missing lines, stray punctuation and non-BASIC bytes in the archive itself.
 
 ### Test layout
 

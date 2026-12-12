@@ -57,7 +57,7 @@ dotnet run --project src/BasiCode4.Cli -- bundle examples/hello.bas \
 | VS Code extension and VSIX | `dist/BasiCode4-VSCode-1.0.0.vsix` |
 | Visual Studio 2022 VSIX | `dist/BasiCode4-VisualStudio-1.0.0.vsix` |
 | Rider plugin | `dist/BasiCode4-Rider-1.0.0.zip` |
-| xunit tests with coverage gate | 304 tests, 98% line coverage |
+| xunit tests with coverage gate | 307 tests, 98% line coverage |
 
 ## Repository layout
 
@@ -119,6 +119,11 @@ runtime file, the CLI bundles itself when it was published self-contained and si
 editors — VS Code (`BASICODE: Create Runnable File`), Visual Studio (`Tools > Create Runnable File
 (BASICODE)`) and Rider (`Tools > Create Runnable File`) — always build a native executable for the
 platform they are running on. See [docs/cli.md](docs/cli.md#bundle).
+
+Bundling works on the broadcast archive as it stands: **319 of 329** BASICODE-3 and **176 of 227**
+BASICODE-2 programs from `scripts/fetch-basicode-examples.sh` compile, because interchange-only
+rules (60-column lines, reserved runtime variable names, non-portable `GOTO` targets) do not apply
+to an executable. The rest have real defects such as jumps to missing lines.
 
 ## FreeBSD quick start
 

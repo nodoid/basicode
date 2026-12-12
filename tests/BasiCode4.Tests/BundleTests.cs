@@ -144,6 +144,59 @@ public class BundleTests
     }
 
     [Fact]
+    public void BundleToleratesInterchangeOnlyErrors()
+    {
+        var source = TempPath();
+        var runtime = TempPath(".bin");
+        var target = TempPath(string.Empty);
+        File.WriteAllText(
+            source,
+            "1000 A=1000: GOTO 20: REM T\n1010 ST=1: GOTO 100\n1020 END\n1030 GOTO 950");
+        File.WriteAllBytes(runtime, Runtime);
+
+        try
+        {
+            var result = Invoke("bundle", source, "-o", target, "--runtime", runtime);
+
+            Assert.Equal(0, result.Code);
+            Assert.Contains("warning BC3019", result.Err);
+            Assert.Contains("warning BC3022", result.Err);
+            Assert.True(ProgramBundle.TryReadFile(target, out _));
+        }
+        finally
+        {
+            File.Delete(source);
+            File.Delete(runtime);
+            if (File.Exists(target))
+            {
+                File.Delete(target);
+            }
+        }
+    }
+
+    [Fact]
+    public void BundleStillRejectsSyntaxErrors()
+    {
+        var source = TempPath();
+        var runtime = TempPath(".bin");
+        File.WriteAllText(source, "1000 A=1000: GOTO 20: REM T\n1010 PRINT (\n1020 GOTO 950");
+        File.WriteAllBytes(runtime, Runtime);
+
+        try
+        {
+            var result = Invoke("bundle", source, "--runtime", runtime);
+
+            Assert.Equal(1, result.Code);
+            Assert.Contains("error BC1", result.Err);
+        }
+        finally
+        {
+            File.Delete(source);
+            File.Delete(runtime);
+        }
+    }
+
+    [Fact]
     public void BundleRequiresRuntime()
     {
         var source = TempPath();

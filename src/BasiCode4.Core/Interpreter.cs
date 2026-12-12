@@ -277,7 +277,20 @@ public sealed class Interpreter
     {
         if (target < BasicodeStandard.FirstProgramLine)
         {
-            if (target == 950 || !BasicodeVocabulary.RuntimeRoutines.Contains(target))
+            // 20 and 950 are the entries the standard header uses. Broadcast programs call them
+            // with GOSUB: 20 initialises the runtime and returns, 950 ends the program.
+            if (target == 20)
+            {
+                InitializeRuntime();
+                return null;
+            }
+
+            if (target == 950)
+            {
+                return _code.Count;
+            }
+
+            if (!BasicodeVocabulary.RuntimeRoutines.Contains(target))
             {
                 throw Error($"GOSUB {target} is not a BASICODE runtime routine");
             }

@@ -346,7 +346,8 @@ public static class ProgramValidator
 
         if (isGosub)
         {
-            if (!BasicodeVocabulary.RuntimeRoutines.Contains(target))
+            // 20 initialises the runtime and 950 ends the program; the archive uses GOSUB for both.
+            if (target is not (20 or 950) && !BasicodeVocabulary.RuntimeRoutines.Contains(target))
             {
                 diagnostics.Error("BC3021", $"GOSUB {target} is not a BASICODE runtime routine", line);
             }

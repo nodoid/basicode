@@ -245,16 +245,23 @@ public static class CliApp
 
         output.WriteLine($"Runtime: {runtime}");
 
-        var loaded = BasicSource.LoadFile(file);
-        ReportDiagnostics(loaded.Diagnostics, error);
-        if (!loaded.Success)
+        // A bundled executable runs on this machine instead of travelling as a tape file, so the
+        // interchange-only rules are reported but do not stop it: long archive lines, variable names
+        // the runtime reserves, and GOTO targets outside the portable 20/950 pair.
+        var loaded = BasicSource.LoadFile(file, allowLongLines: true);
+        var diagnostics = loaded.Diagnostics
+            .Select(diagnostic => diagnostic.Severity == DiagnosticSeverity.Error &&
+                                  RuntimeTolerantCodes.Contains(diagnostic.Code)
+                ? diagnostic with { Severity = DiagnosticSeverity.Warning }
+                : diagnostic)
+            .ToList();
+        ReportDiagnostics(diagnostics, error);
+        if (loaded.Program is null || diagnostics.Any(d => d.Severity == DiagnosticSeverity.Error))
         {
             return 1;
         }
 
-        // A bundled executable is not a tape file, so long archive lines only need to parse, not to
-        // fit the 60-column interchange limit that `check` and `format` still enforce.
-        var formatted = Formatter.Format(loaded.Program!, allowLongLines: true);
+        var formatted = Formatter.Format(loaded.Program, allowLongLines: true);
         if (!formatted.Success)
         {
             ReportDiagnostics(formatted.Diagnostics, error);
@@ -328,6 +335,16 @@ public static class CliApp
         output.WriteLine($"Run it with: {launcher}");
         return 0;
     }
+
+    /// <summary>
+    /// Diagnostics that prevent a file from being loaded by a 1980s translator but not from running
+    /// here: reserved runtime variable names and non-portable GOTO targets.
+    /// </summary>
+    private static readonly HashSet<string> RuntimeTolerantCodes = new(StringComparer.Ordinal)
+    {
+        "BC3019",
+        "BC3022",
+    };
 
     private static void MakeExecutable(string path)
     {

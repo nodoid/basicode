@@ -62,7 +62,10 @@ configuration with the active file. Commands `BASICODE: Run File`, `BASICODE: Ch
 self-contained executable for the host platform next to the source (`.exe` on Windows). Select the
 runtime with `basiCode4.runtimePath`; with no setting the CLI uses `BASICODE_RUNTIME`, a
 `basicode-runtime` file beside itself, or — as installed here — its own single-file build. A
-notification reports the output file and offers to reveal it.
+notification reports the output file and offers to reveal it. Broadcast archive programs that only
+break interchange rules (lines over 60 characters, reserved runtime variable names, non-portable
+`GOTO` targets) still bundle, so the archive's own `.bc1`, `.bc2` and `.bc3` files can be turned
+into runnables.
 
 ## Visual Studio 2022 and 2026
 

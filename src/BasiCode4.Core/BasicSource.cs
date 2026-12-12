@@ -143,7 +143,7 @@ public static class BasicSource
         return new LoadResult(program, diagnostics.Items);
     }
 
-    public static LoadResult LoadFile(string path)
+    public static LoadResult LoadFile(string path, bool allowLongLines = false)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
         if (!File.Exists(path))
@@ -170,7 +170,7 @@ public static class BasicSource
         }
 
         var text = Encoding.Latin1.GetString(bytes);
-        var result = Parse(text);
+        var result = Parse(text, allowLongLines);
         if (diagnostics.Items.Count == 0)
         {
             return result;

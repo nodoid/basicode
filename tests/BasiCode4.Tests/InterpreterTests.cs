@@ -430,7 +430,7 @@ public class InterpreterTests
         Assert.Contains("Undefined line", TestSupport.RunFails(Program("1010 GOTO 1800")).Message);
         Assert.Contains("runtime entry", TestSupport.RunFails(Program("1010 GOTO 100")).Message);
         Assert.Contains("Undefined line", TestSupport.RunFails(Program("1010 GOSUB 1800")).Message);
-        Assert.Contains("runtime routine", TestSupport.RunFails(Program("1010 GOSUB 950")).Message);
+        Assert.Contains("runtime routine", TestSupport.RunFails(Program("1010 GOSUB 10")).Message);
         Assert.Contains("runtime routine", TestSupport.RunFails(Program("1010 GOSUB 999")).Message);
     }
 
