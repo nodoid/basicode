@@ -14,6 +14,7 @@ import com.intellij.xdebugger.XDebugProcess;
 import com.intellij.xdebugger.XDebugSession;
 import com.intellij.xdebugger.evaluation.XDebuggerEditorsProvider;
 import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
 import java.nio.charset.StandardCharsets;
 
@@ -31,6 +32,15 @@ final class BasiCode4DebugProcess extends XDebugProcess {
             @Override
             public @NotNull com.intellij.openapi.fileTypes.FileType getFileType() {
                 return BasiCode4FileType.INSTANCE;
+            }
+
+            @Override
+            public @NotNull com.intellij.openapi.editor.Document createDocument(
+                    @NotNull Project project,
+                    @NotNull String text,
+                    @Nullable com.intellij.xdebugger.XSourcePosition position,
+                    @NotNull com.intellij.xdebugger.evaluation.EvaluationMode mode) {
+                return com.intellij.openapi.editor.EditorFactory.getInstance().createDocument(text);
             }
         };
 

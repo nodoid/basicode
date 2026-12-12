@@ -162,7 +162,7 @@ and the Debug Console. See [debugging.md](debugging.md). For interactive program
 | --- | --- | --- |
 | VS Code | `F9`, the gutter dot, or **Run > Toggle Breakpoint** | paused in the gutter, Variables and Watch populated, Debug Console usable |
 | Visual Studio | `F9`, **Tools > Toggle BASICODE Breakpoint** (command `ToggleBASICODEBreakpoint`) | the BASICODE output pane shows `BASICODE: paused at line 1010 (breakpoint)` |
-| Rider | `F9`, using the IDE's line breakpoints | **Tools > Debug BASICODE File** (`Shift+F9`) starts the session; breakpoints set before the session starts are sent to the adapter |
+| Rider | **Tools > Toggle BASICODE Breakpoint** on the line (the plugin's own action, so it does not depend on Rider deciding which debugger owns the file) | **Tools > Debug BASICODE File** (`Shift+F9`) starts the session; the breakpoints set before the session starts are sent to the adapter |
 
 VS Code sends `setBreakpoints` over DAP when the session starts, so a breakpoint added while
 paused takes effect on the next `continue`. Visual Studio has no DAP host, so the package keeps its

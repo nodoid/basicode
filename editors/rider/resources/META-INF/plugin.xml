@@ -36,6 +36,12 @@
             description="Bundle the active BASICODE program with a platform runtime into a runnable file">
       <add-to-group group-id="ToolsMenu" anchor="last" />
     </action>
+    <action id="BasiCode4.ToggleBreakpoint"
+            class="com.basicode4.rider.ToggleBreakpointAction"
+            text="Toggle BASICODE Breakpoint"
+            description="Toggle a BASICODE breakpoint on the current line">
+      <add-to-group group-id="ToolsMenu" anchor="last" />
+    </action>
     <action id="BasiCode4.DebugFile"
             class="com.basicode4.rider.DebugBasicodeAction"
             text="Debug BASICODE File"
