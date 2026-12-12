@@ -317,4 +317,58 @@ public class LexerParserTests
         Parser.ParseLine("PRINT ABS", 10, 1, bag);
         Assert.True(bag.HasErrors);
     }
+
+    [Fact]
+    public void SplitsUnspacedKeywordsVariablesAndLiterals()
+    {
+        var tokens = Lex("FORI=1TO10").Where(t => t.Type != TokenType.EndOfLine).ToArray();
+
+        Assert.Equal(
+            ["FOR", "I", "=", "1", "TO", "10"],
+            tokens.Select(t => t.Text).ToArray());
+        Assert.Equal(
+            [
+                TokenType.Keyword, TokenType.Identifier, TokenType.Operator,
+                TokenType.Number, TokenType.Keyword, TokenType.Number,
+            ],
+            tokens.Select(t => t.Type).ToArray());
+    }
+
+    [Theory]
+    [InlineData("GOTO20")]
+    [InlineData("GOSUB6000")]
+    [InlineData("PRINTA")]
+    [InlineData("DIMM$(12)")]
+    [InlineData("IFIN=74THEN1070")]
+    [InlineData("NEXTI")]
+    [InlineData("INPUTDA")]
+    public void LexesUnspacedSourceWithoutErrors(string text)
+    {
+        var bag = new DiagnosticBag();
+        var tokens = Lexer.Tokenize(text, 1, 1010, bag);
+
+        Assert.False(bag.HasErrors);
+        Assert.Contains(tokens, t => t.Type == TokenType.Keyword);
+    }
+
+    [Fact]
+    public void KeepsUnknownWordsAsOneIdentifier()
+    {
+        var tokens = Lex("FOO");
+        Assert.Contains(tokens, t => t.Type == TokenType.Identifier && t.Text == "FOO");
+    }
+
+    [Fact]
+    public void LexesLeadingDecimalPointNumbers()
+    {
+        var tokens = Lex("X=.75*2");
+        Assert.Contains(tokens, t => t.Type == TokenType.Number && t.NumberValue == 0.75);
+    }
+
+    [Fact]
+    public void InterpretsUnspacedProgram()
+    {
+        var output = TestSupport.Run("1000 A=250:GOTO20:REM TEST\n1010 PRINT\"HI\":GOTO950", out _);
+        Assert.Contains("HI", output);
+    }
 }

@@ -51,7 +51,7 @@ public sealed class Lexer
                 continue;
             }
 
-            if (char.IsAsciiDigit(character))
+            if (char.IsAsciiDigit(character) || (character == '.' && char.IsAsciiDigit(Peek(1))))
             {
                 ReadNumber();
                 continue;
@@ -115,6 +115,10 @@ public sealed class Lexer
         _tokens.Add(new Token(TokenType.Number, text, value, column));
     }
 
+    /// <summary>Words that can be split out of a run written without spaces.</summary>
+    private static readonly HashSet<string> SplitWords =
+        new(BasicodeVocabulary.Keywords, StringComparer.Ordinal);
+
     private void ReadWord()
     {
         var column = Column;
@@ -132,20 +136,57 @@ public sealed class Lexer
         var text = _text[start.._position];
         var upper = text.ToUpperInvariant();
 
-        if (upper == "REM")
+        // BASICODE needs no spaces between keywords and variables, so a run that is not a single
+        // word is split, e.g. GOTO20, FORI=1TO10 or DIMM$(12).
+        if (IsSingleWord(upper) || LongestSplitWord(upper) is null)
         {
-            var rest = _text[_position..].Trim();
-            _tokens.Add(new Token(TokenType.Keyword, upper, 0, column));
-            _tokens.Add(new Token(TokenType.RemText, rest, 0, Column));
-            _position = _text.Length;
+            EmitWord(upper, column);
             return;
         }
 
-        if (upper == "DATA")
+        _position = start;
+        EmitJoinedWords(start + text.Length);
+    }
+
+    private static bool IsSingleWord(string upper) =>
+        BasicodeVocabulary.Keywords.Contains(upper) || IsVariableName(upper);
+
+    private static bool IsVariableName(string name)
+    {
+        var stem = name.EndsWith('$') ? name[..^1] : name;
+        if (stem.Length is < 1 or > 2 || !char.IsAsciiLetter(stem[0]))
+        {
+            return false;
+        }
+
+        return stem.Length == 1 || char.IsAsciiLetterOrDigit(stem[1]);
+    }
+
+    private static string? LongestSplitWord(string upper)
+    {
+        string? match = null;
+        foreach (var word in SplitWords)
+        {
+            if (word.Length > (match?.Length ?? 0) && upper.StartsWith(word, StringComparison.Ordinal))
+            {
+                match = word;
+            }
+        }
+
+        return match;
+    }
+
+    private void EmitWord(string upper, int column)
+    {
+        if (upper is "REM" or "DATA")
         {
             var rest = _text[_position..].Trim();
             _tokens.Add(new Token(TokenType.Keyword, upper, 0, column));
-            _tokens.Add(new Token(TokenType.DataText, rest, 0, Column));
+            _tokens.Add(new Token(
+                upper == "REM" ? TokenType.RemText : TokenType.DataText,
+                rest,
+                0,
+                Column));
             _position = _text.Length;
             return;
         }
@@ -153,6 +194,45 @@ public sealed class Lexer
         _tokens.Add(BasicodeVocabulary.Keywords.Contains(upper)
             ? new Token(TokenType.Keyword, upper, 0, column)
             : new Token(TokenType.Identifier, upper, 0, column));
+    }
+
+    private void EmitJoinedWords(int end)
+    {
+        while (_position < end)
+        {
+            var tokenColumn = _startColumn + _position;
+            var remaining = _text[_position..end];
+            if (char.IsAsciiDigit(remaining[0]))
+            {
+                // A number follows the keyword; the main loop reads it.
+                return;
+            }
+
+            var keyword = LongestSplitWord(remaining.ToUpperInvariant());
+            if (keyword is not null)
+            {
+                _position += keyword.Length;
+                if (keyword is "REM" or "DATA")
+                {
+                    EmitWord(keyword, tokenColumn);
+                    return;
+                }
+
+                _tokens.Add(new Token(TokenType.Keyword, keyword, 0, tokenColumn));
+                continue;
+            }
+
+            var length = remaining.Length > 1 && char.IsAsciiLetterOrDigit(remaining[1]) ? 2 : 1;
+            var name = _text.Substring(_position, length);
+            _position += length;
+            if (_position < end && _text[_position] == '$')
+            {
+                _position++;
+                name += "$";
+            }
+
+            _tokens.Add(new Token(TokenType.Identifier, name.ToUpperInvariant(), 0, tokenColumn));
+        }
     }
 
     private void ReadSymbol(char character)

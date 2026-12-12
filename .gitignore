@@ -13,6 +13,9 @@ coverage*.info
 dist/cli/
 dist/runtimes/
 
+# Downloaded sample corpus (fetch with scripts/fetch-basicode-examples.sh; no redistribution licence)
+examples/basicode/
+
 # Toolchains and packages downloaded while building
 tools/
 .gradle/

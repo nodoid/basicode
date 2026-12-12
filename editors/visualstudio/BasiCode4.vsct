@@ -47,6 +47,13 @@
           <CommandName>Stop BASICODE Debugging</CommandName>
         </Strings>
       </Button>
+      <Button guid="guidBasiCode4CmdSet" id="cmdidCreateRunnableFile" priority="0x0106" type="Button">
+        <Parent guid="guidSHLMainMenu" id="IDG_VS_MM_TOOLSADDINS" />
+        <Strings>
+          <ButtonText>Create Runnable File (BASICODE)</ButtonText>
+          <CommandName>Create Runnable File</CommandName>
+        </Strings>
+      </Button>
     </Buttons>
   </Commands>
 
@@ -70,6 +77,7 @@
       <IDSymbol name="cmdidStepInto" value="0x0103" />
       <IDSymbol name="cmdidStepOut" value="0x0104" />
       <IDSymbol name="cmdidStop" value="0x0105" />
+      <IDSymbol name="cmdidCreateRunnableFile" value="0x0106" />
     </GuidSymbol>
     <GuidSymbol name="guidTextEditorFactory" value="{8B382828-6202-11D1-8870-0000F87579D2}" />
   </Symbols>

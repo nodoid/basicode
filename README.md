@@ -31,6 +31,7 @@ Publish a standalone CLI, or build the per-platform runtimes used for runnable f
 dotnet publish src/BasiCode4.Cli -c Release -r osx-arm64 --self-contained -o dist/cli/osx-arm64
 ./scripts/build-runtimes.sh   # Windows, macOS and Linux (glibc, musl, 32-bit ARM) in dist/runtimes/
 ./scripts/build-freebsd.sh    # framework-dependent build for FreeBSD's lang/dotnet port
+./scripts/fetch-basicode-examples.sh   # 1000+ BASICODE-2/-3 programs from the broadcast archive
 ```
 
 Turn a program into a runnable file (no .NET or BASICODE install needed on the target machine):
@@ -76,9 +77,9 @@ dist                    Built installers
 
 - **VS Code**: install the VSIX, then press F5 in a `.bas` file. Saving checks portability and
   writes canonical BASICODE form. See [docs/editors.md](docs/editors.md).
-- **Visual Studio 2022 / 2026**: install the VSIX for file type, colouring and the built-in F5
-  command, which runs the active program in the BasiCode4 output pane. See
-  [docs/editors.md](docs/editors.md).
+- **Visual Studio 2022 / 2026**: install the VSIX for file type, colouring, the built-in F5
+  command (runs the active program in the BasiCode4 output pane) and **Tools > Create Runnable File
+  (BASICODE)**. See [docs/editors.md](docs/editors.md).
 - **Rider**: install the plugin zip from disk for syntax highlighting, F5, save-time portability
   errors and **Tools > Create Runnable File**. Set `BASICODE_CLI` if the CLI is not in the default
   per-user install or on `PATH`.
@@ -113,8 +114,9 @@ basicode bundle examples/hello.bas --runtime dist/runtimes/osx-arm64/basicode -o
 
 The output defaults to the program name next to the source (`hello.exe` for a Windows runtime).
 Syntax errors stop the bundle, and `--runtime` or `BASICODE_RUNTIME` chooses the runtime. VS Code
-(`BASICODE: Create Runnable File`) and Rider (`Tools > Create Runnable File`) run the same command on
-the active editor. See [docs/cli.md](docs/cli.md#bundle).
+(`BASICODE: Create Runnable File`), Visual Studio (`Tools > Create Runnable File (BASICODE)`) and
+Rider (`Tools > Create Runnable File`) run the same command on the active editor. See
+[docs/cli.md](docs/cli.md#bundle).
 
 ## FreeBSD quick start
 

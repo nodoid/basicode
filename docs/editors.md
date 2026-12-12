@@ -70,6 +70,11 @@ The CLI is resolved in this order: the `BASICODE_CLI` environment variable, then
 `%LOCALAPPDATA%\BasiCode4\basicode.exe`, then `basicode` on `PATH`. When none is found, a message
 box names the value that was tried.
 
+**Tools > Create Runnable File (BASICODE)** saves the active file and runs `basicode bundle` on it,
+producing the runnable file next to the program from the default runtime beside the CLI
+(`basicode-runtime.exe`). The command output goes to the **BasiCode4** pane and the exit status to
+the status bar. A failed bundle adds its diagnostics to the pane; only a missing CLI raises a dialog.
+
 Because the extension contains a VSPackage, its VSIX is built on Windows with MSBuild:
 
 ```powershell
@@ -123,7 +128,7 @@ and the Debug Console. See [debugging.md](debugging.md). For interactive program
 | Package | Contents |
 | --- | --- |
 | `BasiCode4-VSCode-1.0.0.vsix` | `extension/package.json`, `extension.js`, grammar, snippets, language configuration, README, changelog |
-| `BasiCode4-VisualStudio-1.0.0.vsix` | VSIX manifest, VSPackage with the F5 command, generated pkgdef, `languages.pkgdef`, TextMate grammar, language configuration, README |
+| `BasiCode4-VisualStudio-1.0.0.vsix` | VSIX manifest, VSPackage with the F5 and Create Runnable File commands, generated pkgdef, `languages.pkgdef`, TextMate grammar, language configuration, README |
 | `BasiCode4-Rider-1.0.0.zip` | `BasiCode4/lib/BasiCode4Rider.jar` with `META-INF/plugin.xml`, the lexer/highlighter, colour settings page and compiled actions |
 
 The VSIX and plugin are unsigned. Windows and macOS may warn about unsigned extensions; verify the

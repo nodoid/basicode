@@ -36,7 +36,9 @@ public static class Program
             yield return process;
         }
 
+#pragma warning disable IL3000 // Empty in a single-file app; that case is handled by ProcessPath above.
         var assembly = Assembly.GetEntryAssembly()?.Location;
+#pragma warning restore IL3000
         if (!string.IsNullOrEmpty(assembly) && !string.Equals(assembly, process, StringComparison.Ordinal))
         {
             yield return assembly;

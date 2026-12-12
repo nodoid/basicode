@@ -31,7 +31,11 @@ The **writer only emits the strict subset**. It does not preserve modern conveni
 - no `DEF FN` sharing a line with another statement.
 
 Loading is more forgiving in a few places: a UTF-8 BOM is skipped, and CR/LF variants are accepted.
-Those accommodations change nothing when the file is written back.
+It also accepts the compact source form used by the broadcast archives, where no space separates a
+keyword from what follows — `GOTO20`, `DIMM$(12)`, `IFIN=74THEN1070`, `FORI=1TO10` — and decimals
+written without a leading zero, such as `.75`. Two-letter variables (`IN`, `DA`) load as the
+standard allows. Those accommodations change nothing when the file is written back: output is
+always the strict form above.
 
 ## Portability warnings
 

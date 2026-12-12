@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.ComponentModel.Design;
+using System.Diagnostics;
 using System.IO;
 using System.Runtime.InteropServices;
 using System.Threading;
@@ -30,6 +31,7 @@ namespace BasiCode4.VisualStudio
         internal const int StepIntoCommandId = 0x0103;
         internal const int StepOutCommandId = 0x0104;
         internal const int StopCommandId = 0x0105;
+        internal const int CreateRunnableFileCommandId = 0x0106;
 
         private static readonly Guid OutputPaneGuid = new Guid("d3a5e7f9-4c6b-4e8d-9f0a-3b4c5d6e7f80");
 
@@ -49,6 +51,7 @@ namespace BasiCode4.VisualStudio
                 AddCommand(commandService, StepIntoCommandId, ExecuteStep);
                 AddCommand(commandService, StepOutCommandId, ExecuteStep);
                 AddCommand(commandService, StopCommandId, ExecuteStop);
+                AddCommand(commandService, CreateRunnableFileCommandId, ExecuteCreateRunnableFile);
             }
         }
 
@@ -85,6 +88,9 @@ namespace BasiCode4.VisualStudio
                     break;
                 case RunFileCommandId:
                     visible = activeDocument != null || session != null;
+                    break;
+                case CreateRunnableFileCommandId:
+                    visible = activeDocument != null;
                     break;
                 case StopCommandId:
                     visible = session != null;
@@ -137,6 +143,67 @@ namespace BasiCode4.VisualStudio
             }
 
             StartSession(path);
+        }
+
+        private void ExecuteCreateRunnableFile(object sender, EventArgs e)
+        {
+            ThreadHelper.ThrowIfNotOnUIThread();
+
+            var document = GetActiveBasicodeDocument();
+            if (document == null)
+            {
+                return;
+            }
+
+            string path;
+            try
+            {
+                if (!document.Saved)
+                {
+                    document.Save();
+                }
+
+                path = document.FullName;
+            }
+            catch (Exception exception)
+            {
+                ShowError("Could not save the active document: " + exception.Message);
+                return;
+            }
+
+            var cli = ResolveCli();
+            try
+            {
+                var startInfo = new ProcessStartInfo(cli, "bundle \"" + path + "\"")
+                {
+                    CreateNoWindow = true,
+                    RedirectStandardOutput = true,
+                    RedirectStandardError = true,
+                    UseShellExecute = false,
+                };
+
+                using var process = System.Diagnostics.Process.Start(startInfo);
+                if (process == null)
+                {
+                    ShowError("Could not start " + cli + ".");
+                    return;
+                }
+
+                var output = process.StandardOutput.ReadToEnd() + process.StandardError.ReadToEnd();
+                process.WaitForExit();
+
+                var pane = EnsurePane("BASICODE: runnable file");
+                pane?.OutputString(output.Length > 0 ? output : "(no output)" + Environment.NewLine);
+                SetStatus(process.ExitCode == 0
+                    ? "BASICODE: runnable file created"
+                    : "BASICODE: creating the runnable file failed (exit " + process.ExitCode + ")");
+            }
+            catch (Exception exception)
+            {
+                ShowError(
+                    "Could not run " + cli + ": " + exception.Message + Environment.NewLine +
+                    "Install the CLI, add it to PATH, or set the BASICODE_CLI environment variable.");
+            }
         }
 
         private void ExecuteToggleBreakpoint(object sender, EventArgs e)
