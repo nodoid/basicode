@@ -189,8 +189,13 @@ public static class BasicSource
                 case DataStatement dataStatement:
                     data.AddRange(dataStatement.Values);
                     break;
-                case IfStatement { TargetLine: null } ifStatement:
+                case IfStatement ifStatement:
                     CollectData(ifStatement.Body, data);
+                    if (ifStatement.ElseBody is not null)
+                    {
+                        CollectData(ifStatement.ElseBody, data);
+                    }
+
                     break;
             }
         }

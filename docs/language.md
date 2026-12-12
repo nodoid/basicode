@@ -66,11 +66,13 @@ comma columns. A trailing `;` suppresses the newline. `TAB(n)` moves to column `
 INPUT X
 INPUT NAME$
 INPUT "NAME"; NAME$
+INPUT U, M, S$
 ```
 
-Prompt strings are accepted but diagnosed (`BC3011`) because they require BASICODE-3 second
-edition or BASICODE-3C. When input runs out in a console, `INPUT` reads an empty line. Numeric
-input that cannot be parsed is a runtime error.
+A list reads one line and splits it on commas, so `6,7,OK` fills `U`, `M` and `S$`. A single
+string variable takes the whole line, commas included. Prompt strings are accepted but diagnosed
+(`BC3011`) because they require BASICODE-3 second edition or BASICODE-3C. When input runs out in a
+console, `INPUT` reads an empty line. Numeric input that cannot be parsed is a runtime error.
 
 ### Control flow
 
@@ -80,12 +82,16 @@ GOSUB 1300
 RETURN
 IF X > 10 THEN 1400
 IF X > 10 THEN PRINT "BIG": GOTO 950
+IF X > 10 THEN PRINT "BIG" ELSE PRINT "SMALL"
 ON 2 GOTO 1400, 1500
 ON N GOSUB 1600, 1700
 ```
 
 - `IF ... THEN <line>` jumps when true; `IF ... THEN <statements>` executes the inline statement
-  list when true. There is no `ELSE`.
+  list when true. `ELSE` is accepted for GW-BASIC-style listings, including `THEN <line> ELSE
+  <line>`, so the two remaining archive programs can be read and run. It is not portable: `format`
+  reports `BC4002` and refuses to write the line, and `check` warns `BC3023`, so a saved file still
+  loads in a classic translator. Rewrite both cases as separate `IF` statements to save it.
 - `ON n GOTO/GOSUB l1,l2,...` selects the *n*th target. Out-of-range selectors fall through.
 - Only `GOTO 20` and `GOTO 950` may target lines below 1000. `GOSUB` may target the runtime
   entry points listed below, and `GOSUB 20` (initialise) and `GOSUB 950` (end), which the archive

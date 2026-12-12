@@ -142,7 +142,7 @@ existing non-empty output directory is never overwritten (`exit 2`).
   warning. `check` and `format` still emit plain BASICODE names and numbers, so a saved file loads
   in a classic translator.
 
-Against the broadcast archive this bundles **327 of 329** BASICODE-3 programs and **214 of 227**
+Against the broadcast archive this bundles **327 of 329** BASICODE-3 programs and **216 of 227**
 BASICODE-2 programs (`scripts/fetch-basicode-examples.sh`). The two remaining BASICODE-3 files are
 GW-BASIC programs (`ELSE`, `CDBL`, `STR$`), not BASICODE; the BASICODE-2 failures have control
 characters, stray `.` tokens, missing `=` signs and `INPUT` variable lists. To see which ones fail on

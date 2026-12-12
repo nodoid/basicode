@@ -192,11 +192,35 @@ public sealed class Interpreter
                 CompileStatements(branch.Body, line, ref statementIndex);
                 item.BodyEnd = _code.Count;
             }
+
+            if (statement is IfStatement { ElseBody: { Count: > 0 } elseBody } elseIf)
+            {
+                // Running the THEN body means jumping over the ELSE block once it ends.
+                var skipIndex = _code.Count;
+                if (elseIf.TargetLine is null && elseIf.Body.Count > 0)
+                {
+                    _code.Add(new CodeItem(line, statementIndex++, null));
+                }
+
+                item.ElseStart = _code.Count;
+                CompileStatements(elseBody, line, ref statementIndex);
+                item.ElseEnd = _code.Count;
+                if (_code.Count > skipIndex && _code[skipIndex].Statement is null)
+                {
+                    _code[skipIndex].SkipTo = item.ElseEnd;
+                }
+            }
         }
     }
 
     private int? Execute(CodeItem item)
     {
+        if (item.Statement is null)
+        {
+            // A compiled jump with no statement: the end of a THEN body stepping over ELSE.
+            return item.SkipTo >= 0 ? item.SkipTo : null;
+        }
+
         switch (item.Statement)
         {
             case LetStatement let:
@@ -327,10 +351,21 @@ public sealed class Interpreter
     {
         if (Truthy(Evaluate(branch.Condition)))
         {
-            return branch.TargetLine is int target ? Goto(target) : null;
+            if (branch.TargetLine is int target)
+            {
+                return Goto(target);
+            }
+
+            // A non-empty THEN body runs in place and steps over ELSE at its end.
+            return branch.Body.Count > 0 ? null : item.ElseEnd >= 0 ? item.ElseEnd : null;
         }
 
-        return item.BodyEnd >= 0 ? item.BodyEnd : null;
+        if (branch.ElseTargetLine is int elseTarget)
+        {
+            return Goto(elseTarget);
+        }
+
+        return item.ElseStart >= 0 ? item.ElseStart : item.BodyEnd >= 0 ? item.BodyEnd : null;
     }
 
     private void For(ForStatement loop)
@@ -534,36 +569,55 @@ public sealed class Interpreter
             throw Error("End of input while executing INPUT");
         }
 
-        Value value;
-        if (input.IsString)
+        // A lone string variable takes the whole line, commas included; a list splits on commas.
+        var single = input.Targets.Count == 1 && input.Targets[0].IsString && input.Targets[0].Indices is null;
+        var parts = single ? new[] { line } : line.Split(',');
+        if (parts.Length < input.Targets.Count)
         {
-            if (line.Length > BasicodeStandard.MaxStringLength)
+            throw Error($"INPUT expected {input.Targets.Count} values but got {parts.Length}");
+        }
+
+        for (var index = 0; index < input.Targets.Count; index++)
+        {
+            AssignInput(input.Targets[index], parts[index].Trim());
+        }
+    }
+
+    private void AssignInput(InputTarget target, string text)
+    {
+        Value value;
+        if (target.IsString)
+        {
+            if (text.Length > BasicodeStandard.MaxStringLength)
             {
                 throw Error("Input string is longer than 255 characters");
             }
 
-            value = Value.FromText(line);
+            value = Value.FromText(Unquote(text));
         }
         else
         {
-            if (!NumberText.TryParse(line, out var number))
+            if (!NumberText.TryParse(text, out var number))
             {
-                throw Error($"'{line}' is not a valid number");
+                throw Error($"'{text}' is not a valid number");
             }
 
             value = Value.FromNumber(number);
         }
 
-        if (input.Indices is null)
+        if (target.Indices is null)
         {
-            _variables[Key(input.Name, input.IsString)] = value;
+            _variables[Key(target.Name, target.IsString)] = value;
             return;
         }
 
-        var array = GetArray(input.Name, input.IsString);
-        var indices = input.Indices.Select(i => EvaluateInteger(i, "array index")).ToArray();
+        var array = GetArray(target.Name, target.IsString);
+        var indices = target.Indices.Select(i => EvaluateInteger(i, "array index")).ToArray();
         array.Set(indices, value, CurrentLine);
     }
+
+    private static string Unquote(string text) =>
+        text.Length >= 2 && text[0] == '"' && text[^1] == '"' ? text[1..^1] : text;
 
     private Value Evaluate(Expr expression) => expression switch
     {
@@ -1043,15 +1097,21 @@ public sealed class Interpreter
 
     private BasicRuntimeException Error(string message) => new(message, CurrentLine);
 
-    private sealed class CodeItem(int line, int statementIndex, Statement statement)
+    private sealed class CodeItem(int line, int statementIndex, Statement? statement)
     {
         public int Line { get; } = line;
 
         public int StatementIndex { get; } = statementIndex;
 
-        public Statement Statement { get; } = statement;
+        public Statement? Statement { get; } = statement;
+
+        public int SkipTo { get; set; } = -1;
 
         public int BodyEnd { get; set; } = -1;
+
+        public int ElseStart { get; set; } = -1;
+
+        public int ElseEnd { get; set; } = -1;
     }
 
     private sealed record CallFrame(int CallerLine, int TargetLine, int ReturnIndex);

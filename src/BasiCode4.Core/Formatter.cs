@@ -32,6 +32,14 @@ public static class Formatter
         foreach (var line in program.Lines)
         {
             var text = FormatLine(line);
+            if (HasElse(line.Statements))
+            {
+                diagnostics.Error(
+                    "BC4002",
+                    $"Line {line.Number} uses ELSE, which classic BASICODE cannot read; write the two cases as separate IF statements to save a portable file",
+                    line.Number);
+            }
+
             if (!allowLongLines && text.Length > BasicodeStandard.MaxLineLength)
             {
                 diagnostics.Error(
@@ -45,6 +53,13 @@ public static class Formatter
 
         return new FormatResult(builder.ToString(), diagnostics.Items);
     }
+
+    private static bool HasElse(IReadOnlyList<Statement> statements) =>
+        statements.OfType<IfStatement>().Any(branch =>
+            branch.ElseBody is not null ||
+            branch.ElseTargetLine is not null ||
+            HasElse(branch.Body) ||
+            (branch.ElseBody is not null && HasElse(branch.ElseBody)));
 
     public static string FormatLine(ProgramLine line)
     {
@@ -116,24 +131,39 @@ public static class Formatter
 
     private static string FormatInput(InputStatement input)
     {
-        var name = input.IsString ? input.Name + "$" : input.Name;
-        if (input.Indices is not null)
+        var names = string.Join(", ", input.Targets.Select(FormatInputTarget));
+        return input.Prompt is null ? $"INPUT {names}" : $"INPUT \"{input.Prompt}\"; {names}";
+    }
+
+    private static string FormatInputTarget(InputTarget target)
+    {
+        var name = target.IsString ? target.Name + "$" : target.Name;
+        if (target.Indices is not null)
         {
-            name += "(" + string.Join(", ", input.Indices.Select(FormatExpr)) + ")";
+            name += "(" + string.Join(", ", target.Indices.Select(FormatExpr)) + ")";
         }
 
-        return input.Prompt is null ? $"INPUT {name}" : $"INPUT \"{input.Prompt}\"; {name}";
+        return name;
     }
 
     private static string FormatIf(IfStatement branch)
     {
-        if (branch.TargetLine is int target)
+        var text = branch.TargetLine is int target
+            ? $"IF {FormatExpr(branch.Condition)} THEN {target}"
+            : $"IF {FormatExpr(branch.Condition)} THEN " +
+              string.Join(": ", branch.Body.Select(FormatStatement));
+
+        if (branch.ElseTargetLine is int elseTarget)
         {
-            return $"IF {FormatExpr(branch.Condition)} THEN {target}";
+            return text + $" ELSE {elseTarget}";
         }
 
-        return $"IF {FormatExpr(branch.Condition)} THEN " +
-               string.Join(": ", branch.Body.Select(FormatStatement));
+        if (branch.ElseBody is { Count: > 0 } elseBody)
+        {
+            return text + " ELSE " + string.Join(": ", elseBody.Select(FormatStatement));
+        }
+
+        return text;
     }
 
     private static string FormatDimension(ArrayDimension dimension)

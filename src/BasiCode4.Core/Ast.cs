@@ -48,7 +48,10 @@ public sealed record PrintItem(Expr Expression, bool IsTab);
 
 public sealed record PrintStatement(IReadOnlyList<PrintItem> Items, bool NewLine) : Statement;
 
-public sealed record InputStatement(string? Prompt, string Name, bool IsString, IReadOnlyList<Expr>? Indices = null) : Statement;
+/// <summary>One variable of an INPUT list; <c>INPUT A,B$</c> fills several at once.</summary>
+public sealed record InputTarget(string Name, bool IsString, IReadOnlyList<Expr>? Indices = null);
+
+public sealed record InputStatement(string? Prompt, IReadOnlyList<InputTarget> Targets) : Statement;
 
 public sealed record GotoStatement(int TargetLine) : Statement;
 
@@ -56,7 +59,12 @@ public sealed record GosubStatement(int TargetLine) : Statement;
 
 public sealed record ReturnStatement : Statement;
 
-public sealed record IfStatement(Expr Condition, int? TargetLine, IReadOnlyList<Statement> Body) : Statement;
+public sealed record IfStatement(
+    Expr Condition,
+    int? TargetLine,
+    IReadOnlyList<Statement> Body,
+    int? ElseTargetLine = null,
+    IReadOnlyList<Statement>? ElseBody = null) : Statement;
 
 public sealed record ForStatement(string Name, Expr From, Expr To, Expr? Step) : Statement;
 

@@ -128,8 +128,8 @@ public class LexerParserTests
     public void ParsesBroadcastInputAndIfForms()
     {
         var array = Assert.IsType<InputStatement>(Parse("INPUT G(I)", out _)[0]);
-        Assert.Equal("G", array.Name);
-        Assert.NotNull(array.Indices);
+        Assert.Equal("G", array.Targets[0].Name);
+        Assert.NotNull(array.Targets[0].Indices);
 
         // Some listings drop THEN entirely.
         var noThen = Assert.IsType<IfStatement>(Parse("IF A=1 GOTO 100", out _)[0]);
@@ -155,10 +155,15 @@ public class LexerParserTests
     {
         var plain = Assert.IsType<InputStatement>(Parse("INPUT A$", out _)[0]);
         Assert.Null(plain.Prompt);
-        Assert.True(plain.IsString);
+        Assert.True(plain.Targets[0].IsString);
 
         var prompt = Assert.IsType<InputStatement>(Parse("INPUT \"NAME\"; A$", out _)[0]);
         Assert.Equal("NAME", prompt.Prompt);
+
+        var list = Assert.IsType<InputStatement>(Parse("INPUT U,M,S$", out _)[0]);
+        Assert.Equal(3, list.Targets.Count);
+        Assert.Equal(["U", "M", "S"], list.Targets.Select(t => t.Name));
+        Assert.True(list.Targets[2].IsString);
     }
 
     [Fact]
@@ -178,6 +183,15 @@ public class LexerParserTests
         var body = Assert.IsType<IfStatement>(Parse("IF A THEN PRINT 1: PRINT 2", out _)[0]);
         Assert.Null(body.TargetLine);
         Assert.Equal(2, body.Body.Count);
+
+        var choice = Assert.IsType<IfStatement>(Parse("IF A THEN PRINT 1 ELSE PRINT 2", out _)[0]);
+        Assert.Null(choice.TargetLine);
+        Assert.Single(choice.Body);
+        Assert.Single(choice.ElseBody!);
+
+        var jumpElse = Assert.IsType<IfStatement>(Parse("IF A THEN 100 ELSE 200", out _)[0]);
+        Assert.Equal(100, jumpElse.TargetLine);
+        Assert.Equal(200, jumpElse.ElseTargetLine);
 
         var onGoto = Assert.IsType<OnStatement>(Parse("ON A GOTO 100, 200", out _)[0]);
         Assert.False(onGoto.IsGosub);

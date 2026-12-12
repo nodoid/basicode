@@ -60,10 +60,10 @@ public sealed class Parser
 
     private static bool StartsStatement(string keyword) => StatementKeywords.Contains(keyword);
 
-    private List<Statement> ParseStatementList()
+    private List<Statement> ParseStatementList(bool stopAtElse = false)
     {
         var statements = new List<Statement>();
-        while (Current.Type != TokenType.EndOfLine)
+        while (Current.Type != TokenType.EndOfLine && !(stopAtElse && IsElse()))
         {
             // Broadcast listings also separate statements with `;` and start a trailing comment
             // with a bare REM (`GOTO 20 REM name`), so both count as separators here.
@@ -94,7 +94,7 @@ public sealed class Parser
             break;
         }
 
-        if (Current.Type != TokenType.EndOfLine)
+        if (Current.Type != TokenType.EndOfLine && !(stopAtElse && IsElse()))
         {
             _diagnostics.Error("BC1003", $"Unexpected token '{Current.Text}' after statement", _lineNumber, Current.Column);
             while (Current.Type != TokenType.EndOfLine)
@@ -189,7 +189,7 @@ public sealed class Parser
         var items = new List<PrintItem>();
         var newLine = true;
 
-        while (Current.Type != TokenType.EndOfLine && Current.Type != TokenType.Colon)
+        while (Current.Type != TokenType.EndOfLine && Current.Type != TokenType.Colon && !IsElse())
         {
             // Broadcast listings write PRINT with no items (a blank line) and sometimes with a
             // leading separator, e.g. PRINT: or PRINT;N;" ".
@@ -269,15 +269,29 @@ public sealed class Parser
             Expect(TokenType.Semicolon, "Expected ';' after INPUT prompt");
         }
 
-        var (name, isString) = ParseVariable();
-        IReadOnlyList<Expr>? indices = null;
-        if (Current.Type == TokenType.LeftParen)
+        var targets = new List<InputTarget>();
+        while (true)
         {
-            indices = ParseIndexList();
+            var (name, isString) = ParseVariable();
+            IReadOnlyList<Expr>? indices = null;
+            if (Current.Type == TokenType.LeftParen)
+            {
+                indices = ParseIndexList();
+            }
+
+            targets.Add(new InputTarget(name, isString, indices));
+            if (Current.Type != TokenType.Comma)
+            {
+                break;
+            }
+
+            _index++;
         }
 
-        return new InputStatement(prompt, name, isString, indices);
+        return new InputStatement(prompt, targets);
     }
+
+    private bool IsElse() => Current.Type == TokenType.Keyword && Current.Text == "ELSE";
 
     private Statement ParseIf()
     {
@@ -290,36 +304,61 @@ public sealed class Parser
             throw Fail("Expected 'THEN'", Current.Column);
         }
 
+        int? targetLine = null;
+        List<Statement> body = [];
         if (Current.Text == "GOTO")
         {
             _index++;
-            return new IfStatement(condition, ParseLineNumber(), []);
+            targetLine = ParseLineNumber();
         }
-
-        if (Current.Text != "THEN")
+        else if (Current.Text == "GOSUB")
         {
-            return new IfStatement(condition, null, [ParseStatement()]);
+            _index++;
+            body.Add(new GosubStatement(ParseLineNumber()));
         }
-
-        _index++;
-
-        if (Current.Type == TokenType.Number)
+        else
         {
-            return new IfStatement(condition, ParseLineNumber(), []);
-        }
-
-        var body = ParseStatementList();
-        if (body.Count == 0)
-        {
-            if (Current.Type == TokenType.EndOfLine)
+            _index++;
+            if (Current.Type == TokenType.Number)
             {
-                return new IfStatement(condition, null, []);
+                targetLine = ParseLineNumber();
             }
+            else
+            {
+                body = ParseStatementList(stopAtElse: true);
+                if (body.Count == 0 && !IsElse())
+                {
+                    if (Current.Type == TokenType.EndOfLine)
+                    {
+                        return new IfStatement(condition, null, []);
+                    }
 
-            throw Fail("IF THEN requires a statement or a line number", Current.Column);
+                    throw Fail("IF THEN requires a statement or a line number", Current.Column);
+                }
+            }
         }
 
-        return new IfStatement(condition, null, body);
+        // GW-BASIC style IF ... THEN ... ELSE ..., including THEN <line> ELSE <line>.
+        int? elseTargetLine = null;
+        List<Statement>? elseBody = null;
+        if (IsElse())
+        {
+            _index++;
+            if (Current.Type == TokenType.Number)
+            {
+                elseTargetLine = ParseLineNumber();
+            }
+            else
+            {
+                elseBody = ParseStatementList();
+                if (elseBody.Count == 0)
+                {
+                    throw Fail("ELSE requires a statement or a line number", Current.Column);
+                }
+            }
+        }
+
+        return new IfStatement(condition, targetLine, body, elseTargetLine, elseBody);
     }
 
     private Statement ParseFor()

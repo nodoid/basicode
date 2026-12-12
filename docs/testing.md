@@ -27,8 +27,8 @@ method** threshold. The Cobertura report is written to `coverage/coverage.cobert
 
 ```
 Test Run Successful.
-Total tests: 314
-Passed: 314
+Total tests: 317
+Passed: 317
 Line coverage:   98.0%
 Branch coverage: 94.7%
 Method coverage: 99.7%
@@ -51,7 +51,7 @@ for f in $(find examples/basicode -iname '*.bc3'); do
 done
 ```
 
-Currently 327 of 329 BASICODE-3 programs and 214 of 227 BASICODE-2 programs bundle. The two
+Currently 327 of 329 BASICODE-3 programs and 216 of 227 BASICODE-2 programs bundle. The two
 BASICODE-3 failures are GW-BASIC programs using `ELSE`, `CDBL` and `STR$`; the BASICODE-2 failures
 have control characters, stray `.` tokens, missing `=` signs and `INPUT` variable lists in the
 archive itself.

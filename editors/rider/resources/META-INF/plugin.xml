@@ -5,7 +5,8 @@
   <vendor>BasiCode4</vendor>
   <description><![CDATA[
     BASICODE-3 support for Rider: .bas / .bascode file type with syntax highlighting, save-time
-    portability checking through the BasiCode4 CLI, and F5 execution of the active program.<br/>
+    portability checking through the BasiCode4 CLI, graphical debugging with breakpoints through the
+    BasiCode4 debug adapter, and F5 execution of the active program.<br/>
     Set the <code>BASICODE_CLI</code> environment variable when the CLI is not on PATH.
   ]]></description>
   <depends>com.intellij.modules.platform</depends>
@@ -18,6 +19,7 @@
     <colorSettingsPage implementation="com.basicode4.rider.BasiCode4ColorSettingsPage" />
     <fileDocumentManagerListener implementation="com.basicode4.rider.BasiCode4SaveChecker" />
     <notificationGroup id="BASICODE" displayType="BALLOON" />
+    <xdebugger.breakpointType implementation="com.basicode4.rider.BasiCode4BreakpointType" />
   </extensions>
 
   <actions>
@@ -33,6 +35,13 @@
             text="Create Runnable File"
             description="Bundle the active BASICODE program with a platform runtime into a runnable file">
       <add-to-group group-id="ToolsMenu" anchor="last" />
+    </action>
+    <action id="BasiCode4.DebugFile"
+            class="com.basicode4.rider.DebugBasicodeAction"
+            text="Debug BASICODE File"
+            description="Debug the active BASICODE program with breakpoints, stepping and variables">
+      <add-to-group group-id="ToolsMenu" anchor="last" />
+      <keyboard-shortcut keymap="$default" first-keystroke="shift F9" />
     </action>
   </actions>
 </idea-plugin>

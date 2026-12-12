@@ -132,6 +132,9 @@ The plugin provides:
   dialog (the action is enabled only for BASICODE files);
 - **Tools > Create Runnable File**, which runs `basicode bundle` on the active program and writes a
   self-contained executable next to it, so no CLI or .NET install is needed to run it;
+- **Tools > Debug BASICODE File** (`Shift+F9`), which starts `basicode debug` and talks DAP to it:
+  the IDE's own `F9` line breakpoints are sent to the adapter, and Frames, Variables, step over/into
+  and resume work in the debug tool window;
 - save-time `basicode check`; failures appear as a **BASICODE portability check** notification.
 
 The plugin finds the CLI in this order: the `BASICODE_CLI` environment variable, the per-user
@@ -156,7 +159,7 @@ and the Debug Console. See [debugging.md](debugging.md). For interactive program
 | --- | --- | --- |
 | VS Code | `F9`, the gutter dot, or **Run > Toggle Breakpoint** | paused in the gutter, Variables and Watch populated, Debug Console usable |
 | Visual Studio | `F9`, **Tools > Toggle BASICODE Breakpoint** (command `ToggleBASICODEBreakpoint`) | the BASICODE output pane shows `BASICODE: paused at line 1010 (breakpoint)` |
-| Rider | not supported by this plugin | use VS Code or Visual Studio to debug; Rider runs and bundles only |
+| Rider | `F9`, using the IDE's line breakpoints | **Tools > Debug BASICODE File** (`Shift+F9`) starts the session; breakpoints set before the session starts are sent to the adapter |
 
 VS Code sends `setBreakpoints` over DAP when the session starts, so a breakpoint added while
 paused takes effect on the next `continue`. Visual Studio has no DAP host, so the package keeps its

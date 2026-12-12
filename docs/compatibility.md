@@ -23,7 +23,9 @@ default because that is what the classic DOS and CP/M interchange files used.
 The **writer only emits the strict subset**. It does not preserve modern conveniences that the
 1980s interpreters cannot read:
 
-- no `ELSE`, `WHILE`, `DO`, `SELECT`, labels or multi-line `IF` blocks;
+- no `WHILE`, `DO`, `SELECT`, labels or multi-line `IF` blocks, and no `ELSE`: GW-BASIC-style
+  `IF ... THEN ... ELSE ...` loads and runs, but `format` reports `BC4002` rather than write a line
+  the classic interpreters cannot read;
 - no lowercase keywords, no long identifiers, no `//` comments;
 - no `PRINT` comma separators, no exponent notation, no string escapes;
 - no line numbers below 1000 in the saved program;

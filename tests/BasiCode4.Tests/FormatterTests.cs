@@ -13,6 +13,18 @@ public class FormatterTests
         "1050 GOTO 950";
 
     [Fact]
+    public void RefusesToWriteElse()
+    {
+        var result = Formatter.Format(TestSupport.Program(
+            TestSupport.Header,
+            "1010 IF A THEN PRINT 1 ELSE PRINT 2",
+            "1020 GOTO 950"), "\n");
+
+        Assert.False(result.Success);
+        Assert.Contains(result.Diagnostics, d => d.Code == "BC4002");
+    }
+
+    [Fact]
     public void FormatsCanonicalProgram()
     {
         var result = Formatter.Format(TestSupport.Program(Source), "\n");

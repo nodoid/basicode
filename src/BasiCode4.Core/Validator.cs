@@ -111,7 +111,15 @@ public static class ProgramValidator
                 break;
 
             case InputStatement input:
-                CheckVariable(input.Name, line, diagnostics);
+                foreach (var inputTarget in input.Targets)
+                {
+                    CheckVariable(inputTarget.Name, line, diagnostics);
+                    foreach (var index in inputTarget.Indices ?? [])
+                    {
+                        CheckExpression(index, line, functions, diagnostics);
+                    }
+                }
+
                 if (input.Prompt is not null)
                 {
                     diagnostics.Warning(
@@ -136,12 +144,28 @@ public static class ProgramValidator
                 {
                     CheckTarget(target, false, line, lineNumbers, diagnostics);
                 }
-                else
+
+                foreach (var child in branch.Body)
                 {
-                    foreach (var child in branch.Body)
-                    {
-                        ValidateStatement(child, line, lineNumbers, functions, diagnostics);
-                    }
+                    ValidateStatement(child, line, lineNumbers, functions, diagnostics);
+                }
+
+                if (branch.ElseTargetLine is not null || branch.ElseBody is not null)
+                {
+                    diagnostics.Warning(
+                        "BC3023",
+                        "ELSE is a GW-BASIC extension; format cannot write it in BASICODE interchange form",
+                        line);
+                }
+
+                if (branch.ElseTargetLine is int elseTarget)
+                {
+                    CheckTarget(elseTarget, false, line, lineNumbers, diagnostics);
+                }
+
+                foreach (var child in branch.ElseBody ?? [])
+                {
+                    ValidateStatement(child, line, lineNumbers, functions, diagnostics);
                 }
 
                 break;

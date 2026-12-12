@@ -409,6 +409,33 @@ public class InterpreterTests
     }
 
     [Fact]
+    public void InputReadsAListFromOneLine()
+    {
+        var terminal = new StringTerminal(["6,7,OK"]);
+        var output = TestSupport.Run(Program(
+            "1010 INPUT A,B,S$",
+            "1020 PRINT A*B; S$"), terminal, out _);
+        Assert.Equal("42OK\n", output);
+
+        Assert.Contains("expected 2 values", TestSupport.RunFails(
+            Program("1010 INPUT A,B"),
+            new StringTerminal(["1"])).Message);
+    }
+
+    [Fact]
+    public void IfElseChoosesOneBranch()
+    {
+        var output = Run(Program(
+            "1010 A=1",
+            "1020 IF A=1 THEN PRINT \"T\" ELSE PRINT \"F\"",
+            "1030 IF A=2 THEN PRINT \"T2\" ELSE PRINT \"F2\"",
+            "1040 IF A=3 THEN 1060 ELSE 1050",
+            "1050 PRINT \"ELSE\"",
+            "1060 GOTO 950"), out _);
+        Assert.Equal("T\nF2\nELSE\n", output);
+    }
+
+    [Fact]
     public void RunRestartsTheProgram()
     {
         var error = TestSupport.RunFails(

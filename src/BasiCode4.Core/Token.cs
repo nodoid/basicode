@@ -26,7 +26,7 @@ public static class BasicodeVocabulary
 {
     public static readonly HashSet<string> Keywords = new(StringComparer.Ordinal)
     {
-        "LET", "PRINT", "INPUT", "GOTO", "GOSUB", "RETURN", "IF", "THEN", "FOR", "TO", "STEP",
+        "LET", "PRINT", "INPUT", "GOTO", "GOSUB", "RETURN", "IF", "THEN", "ELSE", "FOR", "TO", "STEP",
         "NEXT", "REM", "END", "STOP", "DIM", "READ", "DATA", "RESTORE", "ON", "DEF", "RUN",
         "AND", "OR", "NOT", "TAB",
         "ABS", "ASC", "ATN", "CHR$", "COS", "EXP", "INT", "LEFT$", "LEN", "LOG", "MID$",
