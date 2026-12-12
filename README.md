@@ -14,7 +14,8 @@ server for F5, and installers for Visual Studio, VS Code and Rider.
 
 ## Quick start
 
-Requirements: .NET SDK 11 (the projects target `net11.0`).
+Requirements: .NET SDK 10 or later (the projects target `net10.0`, the version FreeBSD's ports
+package also provides).
 
 ```bash
 dotnet build BasiCode4.slnx -c Release
@@ -28,6 +29,7 @@ Publish a standalone CLI, or build the per-platform runtimes used for runnable f
 ```bash
 dotnet publish src/BasiCode4.Cli -c Release -r osx-arm64 --self-contained -o dist/cli/osx-arm64
 ./scripts/build-runtimes.sh   # Windows, macOS and Linux (glibc, musl, 32-bit ARM) in dist/runtimes/
+./scripts/build-freebsd.sh    # framework-dependent build for FreeBSD's lang/dotnet port
 ```
 
 Turn a program into a runnable file (no .NET or BASICODE install needed on the target machine):

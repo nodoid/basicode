@@ -23,9 +23,9 @@ process dependencies; the CLI, the DAP server and the tests all drive the same l
 
 | Project | Target | Responsibility |
 | --- | --- | --- |
-| `src/BasiCode4.Core` | `net11.0` | language, file format, interpreter, debugger |
-| `src/BasiCode4.Cli` | `net11.0` | `basicode` executable; parsing arguments and wiring streams |
-| `tests/BasiCode4.Tests` | `net11.0` | xunit tests, coverlet coverage gate |
+| `src/BasiCode4.Core` | `net10.0` | language, file format, interpreter, debugger |
+| `src/BasiCode4.Cli` | `net10.0` | `basicode` executable; parsing arguments and wiring streams |
+| `tests/BasiCode4.Tests` | `net10.0` | xunit tests, coverlet coverage gate |
 
 The solution is `BasiCode4.slnx` (the XML solution format supported by current .NET SDKs and
 Rider). `Directory.Build.props` sets shared language settings.

@@ -97,8 +97,14 @@ installed BasiCode4 copy. Any host can bundle for any runtime, so a macOS build 
 a Windows `.exe`.
 
 The `linux-musl-*` builds are for Alpine and other musl distributions; `linux-arm` covers 32-bit ARM
-boards. BSD (FreeBSD, OpenBSD, NetBSD) is not available: the .NET SDK ships no runtime packs for
-those RIDs and the community FreeBSD port is still on .NET 10, while BasiCode4 targets .NET 11.
+boards.
+
+FreeBSD is supported through a framework-dependent build, because the .NET SDK ships no FreeBSD
+runtime or apphost packs. `scripts/build-freebsd.sh` publishes `basicode.dll` and a `basicode`
+launcher into `dist/runtimes/freebsd-x64/`; copy that folder to the machine, install the runtime
+with `pkg install dotnet`, and run `./basicode run prog.bas`. Bundling is not available there,
+because a runnable file needs a native host: bundle on any machine for a Linux, macOS or Windows
+runtime instead. OpenBSD and NetBSD have no .NET runtime and are not supported.
 
 - The program is loaded and validated first; errors exit 1 and no file is written.
 - `--runtime` selects the runtime, otherwise `BASICODE_RUNTIME`, otherwise `basicode-runtime`
