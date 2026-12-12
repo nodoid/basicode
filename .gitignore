@@ -11,6 +11,7 @@ coverage*.xml
 coverage*.json
 coverage*.info
 dist/cli/
+dist/runtimes/
 
 # Toolchains and packages downloaded while building
 tools/

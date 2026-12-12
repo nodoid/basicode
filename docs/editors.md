@@ -32,6 +32,7 @@ Settings:
 | Setting | Default | Meaning |
 | --- | --- | --- |
 | `basiCode4.cliPath` | `basicode` | Executable, or a path to `BasiCode4.Cli.dll` (run with `dotnet`) |
+| `basiCode4.runtimePath` | `""` | Runtime used by `BASICODE: Create Runnable File` |
 | `basiCode4.checkOnSave` | `true` | Publish diagnostics after each save |
 | `basiCode4.formatOnSave` | `true` | Canonicalise before writing |
 
@@ -41,30 +42,45 @@ from BASIC line numbers to the physical editor lines that start with them. The f
 reaches disk in canonical, legacy-loadable form before checking runs.
 
 F5 starts `basicode debug` through the `basicode` debugger type. The first F5 can create a launch
-configuration with the active file. Commands `BASICODE: Run File` and `BASICODE: Check File` are
-also available in the Command Palette.
+configuration with the active file. Commands `BASICODE: Run File`, `BASICODE: Check File` and
+`BASICODE: Create Runnable File` are also available in the Command Palette.
 
-## Visual Studio 2022
+`BASICODE: Create Runnable File` saves the document and runs `basicode bundle`, writing a
+self-contained executable next to the source (`.exe` for a Windows runtime). Select the runtime with
+`basiCode4.runtimePath`; with no setting the CLI uses `BASICODE_RUNTIME` or `basicode-runtime`
+beside itself. A notification reports the output file and offers to reveal it.
+
+## Visual Studio 2022 and 2026
 
 ```powershell
 Start-Process dist\BasiCode4-VisualStudio-1.0.0.vsix
 ```
 
-The VSIX is a code-free language extension. It registers `.bas`/`.bascode`, loads the TextMate
-grammar and language configuration, and adds the `BASICODE` language name. Supported products are
-Visual Studio 2022 Community, Professional and Enterprise (17.x) and Visual Studio 2026 (18.x).
-The package was installed successfully on both Community editions in the Parallels test VM.
+The VSIX contains a compiled VSPackage plus the TextMate language assets. It registers
+`.bas`/`.bascode`, loads the grammar and language configuration, adds the `BASICODE` language name
+and installs **Tools > Run BASICODE File**. Supported products are Visual Studio 2022 and 2026,
+Community, Professional and Enterprise, on x64 and ARM64 installations.
 
-F5 is provided by the BasiCode4 external tool rather than a compiled VSPackage:
+Press **F5** while a BASICODE file is the active document. The command saves the file, runs
+`basicode run "<file>"` from the file's directory, and streams standard output, standard error and
+the exit code into the **BasiCode4** output pane. The command is hidden while any other file type
+is active, so F5 keeps its usual meaning in every other editor.
 
-1. **Tools > External Tools…**, configure slot 1 with command `basicode.exe`, arguments
-   `run "$(ItemPath)"`, initial directory `$(ItemDir)`, and tick **Use Output window**.
-2. **Tools > Options > Environment > Keyboard**, bind `Tools.ExternalCommand1` to `F5` in the
-   **Text Editor** scope.
-3. Export the binding with **Tools > Import and Export Settings** if you want to share it.
+The CLI is resolved in this order: the `BASICODE_CLI` environment variable, then
+`%LOCALAPPDATA%\BasiCode4\basicode.exe`, then `basicode` on `PATH`. When none is found, a message
+box names the value that was tried.
 
-Interactive programs should be started in a terminal; the Output window has no stdin. The full
-walkthrough is in `editors/visualstudio/F5/README.md`.
+Because the extension contains a VSPackage, its VSIX is built on Windows with MSBuild:
+
+```powershell
+./editors/visualstudio/build.sh
+```
+
+`editors/package.sh` calls that script as well; on macOS it prints a note and leaves the checked-in
+installer untouched.
+
+Interactive programs should be started in a terminal; the output pane is not an interactive stdin.
+Troubleshooting and shortcut changes are covered in `editors/visualstudio/F5/README.md`.
 
 ## Rider
 
@@ -80,12 +96,19 @@ Then **Settings > Plugins > ⚙ > Install Plugin from Disk…** and choose
 The plugin provides:
 
 - the `BASICODE` file type for `.bas` and `.bascode`;
+- syntax highlighting for line numbers, keywords, built-in functions, variables, numbers, strings,
+  `REM` comments, operators and punctuation. Colours are editable under
+  **Settings > Editor > Color Scheme > BASICODE**;
 - **Tools > Run BASICODE File** and the `F5` shortcut for the active program, with output in a
   dialog (the action is enabled only for BASICODE files);
+- **Tools > Create Runnable File**, which runs `basicode bundle` on the active program and writes a
+  self-contained executable next to it, so no CLI or .NET install is needed to run it;
 - save-time `basicode check`; failures appear as a **BASICODE portability check** notification.
 
-The plugin invokes `basicode` from `PATH`. Set the `BASICODE_CLI` environment variable to an
-absolute executable path if your CLI lives elsewhere, then restart Rider. The plugin is compiled
+The plugin finds the CLI in this order: the `BASICODE_CLI` environment variable, the per-user
+`%LOCALAPPDATA%\BasiCode4\basicode.exe` install, then `basicode` on `PATH`. Restart Rider after
+changing `BASICODE_CLI`. Bundling uses the runtime named by `BASICODE_RUNTIME`, otherwise
+`basicode-runtime[.exe]` beside the CLI. The plugin is compiled
 directly against Rider's bundled platform jars, so it needs no Gradle download; rebuild it after a
 major Rider upgrade if the platform API changes.
 
@@ -100,8 +123,8 @@ and the Debug Console. See [debugging.md](debugging.md). For interactive program
 | Package | Contents |
 | --- | --- |
 | `BasiCode4-VSCode-1.0.0.vsix` | `extension/package.json`, `extension.js`, grammar, snippets, language configuration, README, changelog |
-| `BasiCode4-VisualStudio-1.0.0.vsix` | VSIX manifest, `languages.pkgdef`, TextMate grammar, language configuration, F5 guide |
-| `BasiCode4-Rider-1.0.0.zip` | `BasiCode4/lib/BasiCode4Rider.jar` with `META-INF/plugin.xml` and compiled actions |
+| `BasiCode4-VisualStudio-1.0.0.vsix` | VSIX manifest, VSPackage with the F5 command, generated pkgdef, `languages.pkgdef`, TextMate grammar, language configuration, README |
+| `BasiCode4-Rider-1.0.0.zip` | `BasiCode4/lib/BasiCode4Rider.jar` with `META-INF/plugin.xml`, the lexer/highlighter, colour settings page and compiled actions |
 
 The VSIX and plugin are unsigned. Windows and macOS may warn about unsigned extensions; verify the
 files were built from this repository before installing.

@@ -59,6 +59,10 @@
       {
         "command": "basiCode4.checkFile",
         "title": "BASICODE: Check File"
+      },
+      {
+        "command": "basiCode4.bundleFile",
+        "title": "BASICODE: Create Runnable File"
       }
     ],
     "debuggers": [
@@ -136,6 +140,11 @@
           "type": "boolean",
           "default": true,
           "description": "Report BASICODE-3 portability diagnostics after saving."
+        },
+        "basiCode4.runtimePath": {
+          "type": "string",
+          "default": "",
+          "description": "Runtime used by 'BASICODE: Create Runnable File' (one of the files from scripts/build-runtimes.sh). Leave empty to use BASICODE_RUNTIME or the runtime beside the CLI."
         },
         "basiCode4.formatOnSave": {
           "type": "boolean",

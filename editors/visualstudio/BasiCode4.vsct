@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="utf-8"?>
+<CommandTable xmlns="http://schemas.microsoft.com/VisualStudio/2005-10-18/CommandTable" xmlns:xs="http://www.w3.org/2001/XMLSchema">
+  <Extern href="stdidcmd.h" />
+  <Extern href="vsshlids.h" />
+
+  <Commands package="guidBasiCode4Package">
+    <Buttons>
+      <Button guid="guidBasiCode4CmdSet" id="cmdidRunFile" priority="0x0100" type="Button">
+        <Parent guid="guidSHLMainMenu" id="IDG_VS_MM_TOOLSADDINS" />
+        <Strings>
+          <ButtonText>Run BASICODE File</ButtonText>
+          <CommandName>Run BASICODE File</CommandName>
+        </Strings>
+      </Button>
+      <Button guid="guidBasiCode4CmdSet" id="cmdidToggleBreakpoint" priority="0x0101" type="Button">
+        <Parent guid="guidSHLMainMenu" id="IDG_VS_MM_TOOLSADDINS" />
+        <Strings>
+          <ButtonText>Toggle BASICODE Breakpoint</ButtonText>
+          <CommandName>Toggle BASICODE Breakpoint</CommandName>
+        </Strings>
+      </Button>
+      <Button guid="guidBasiCode4CmdSet" id="cmdidStepOver" priority="0x0102" type="Button">
+        <Parent guid="guidSHLMainMenu" id="IDG_VS_MM_TOOLSADDINS" />
+        <Strings>
+          <ButtonText>Step Over (BASICODE)</ButtonText>
+          <CommandName>Step Over BASICODE</CommandName>
+        </Strings>
+      </Button>
+      <Button guid="guidBasiCode4CmdSet" id="cmdidStepInto" priority="0x0103" type="Button">
+        <Parent guid="guidSHLMainMenu" id="IDG_VS_MM_TOOLSADDINS" />
+        <Strings>
+          <ButtonText>Step Into (BASICODE)</ButtonText>
+          <CommandName>Step Into BASICODE</CommandName>
+        </Strings>
+      </Button>
+      <Button guid="guidBasiCode4CmdSet" id="cmdidStepOut" priority="0x0104" type="Button">
+        <Parent guid="guidSHLMainMenu" id="IDG_VS_MM_TOOLSADDINS" />
+        <Strings>
+          <ButtonText>Step Out (BASICODE)</ButtonText>
+          <CommandName>Step Out BASICODE</CommandName>
+        </Strings>
+      </Button>
+      <Button guid="guidBasiCode4CmdSet" id="cmdidStop" priority="0x0105" type="Button">
+        <Parent guid="guidSHLMainMenu" id="IDG_VS_MM_TOOLSADDINS" />
+        <Strings>
+          <ButtonText>Stop BASICODE Debugging</ButtonText>
+          <CommandName>Stop BASICODE Debugging</CommandName>
+        </Strings>
+      </Button>
+    </Buttons>
+  </Commands>
+
+  <KeyBindings>
+    <!-- The commands hide themselves when they do not apply, so every binding falls through to the
+         standard Visual Studio command (debugger, breakpoint manager) for other file types. -->
+    <KeyBinding guid="guidBasiCode4CmdSet" id="cmdidRunFile" editor="guidTextEditorFactory" key1="VK_F5" />
+    <KeyBinding guid="guidBasiCode4CmdSet" id="cmdidToggleBreakpoint" editor="guidTextEditorFactory" key1="VK_F9" />
+    <KeyBinding guid="guidBasiCode4CmdSet" id="cmdidStepOver" editor="guidTextEditorFactory" key1="VK_F10" />
+    <KeyBinding guid="guidBasiCode4CmdSet" id="cmdidStepInto" editor="guidTextEditorFactory" key1="VK_F11" />
+    <KeyBinding guid="guidBasiCode4CmdSet" id="cmdidStepOut" editor="guidTextEditorFactory" key1="VK_F11" mod1="SHIFT" />
+    <KeyBinding guid="guidBasiCode4CmdSet" id="cmdidStop" editor="guidTextEditorFactory" key1="VK_F5" mod1="SHIFT" />
+  </KeyBindings>
+
+  <Symbols>
+    <GuidSymbol name="guidBasiCode4Package" value="{B1E3C5D7-2A4F-4C6B-9D8E-1F2A3B4C5D6E}" />
+    <GuidSymbol name="guidBasiCode4CmdSet" value="{C2F4D6E8-3B5A-4D7C-8E9F-2A3B4C5D6E7F}">
+      <IDSymbol name="cmdidRunFile" value="0x0100" />
+      <IDSymbol name="cmdidToggleBreakpoint" value="0x0101" />
+      <IDSymbol name="cmdidStepOver" value="0x0102" />
+      <IDSymbol name="cmdidStepInto" value="0x0103" />
+      <IDSymbol name="cmdidStepOut" value="0x0104" />
+      <IDSymbol name="cmdidStop" value="0x0105" />
+    </GuidSymbol>
+    <GuidSymbol name="guidTextEditorFactory" value="{8B382828-6202-11D1-8870-0000F87579D2}" />
+  </Symbols>
+</CommandTable>

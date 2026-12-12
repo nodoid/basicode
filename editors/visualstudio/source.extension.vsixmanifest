@@ -3,7 +3,7 @@
   <Metadata>
     <Identity Language="en-US" Id="BasiCode4.VisualStudio" Version="1.0.0" Publisher="BasiCode4" />
     <DisplayName>BasiCode4</DisplayName>
-    <Description xml:space="preserve">BASICODE-3 language support for Visual Studio: file type registration, TextMate colouring, comments, brackets and snippets for the classic portable BASIC dialect. Use the companion CLI for checking, formatting and F5 runs.</Description>
+    <Description xml:space="preserve">BASICODE-3 language support for Visual Studio: file type registration, TextMate colouring, comments, brackets and snippets for the classic portable BASIC dialect, plus a native F5 command that runs the active program through the BasiCode4 CLI.</Description>
     <Tags>BASICODE, BASIC, retro, 8-bit, language</Tags>
     <Categories>Programming Languages</Categories>
     <GalleryFlags>Public</GalleryFlags>
@@ -12,12 +12,32 @@
     </Properties>
   </Metadata>
   <Installation>
-    <InstallationTarget Id="Microsoft.VisualStudio.Community" Version="[17.0,19.0)" />
-    <InstallationTarget Id="Microsoft.VisualStudio.Pro" Version="[17.0,19.0)" />
-    <InstallationTarget Id="Microsoft.VisualStudio.Enterprise" Version="[17.0,19.0)" />
+    <InstallationTarget Id="Microsoft.VisualStudio.Community" Version="[17.0,19.0)">
+      <ProductArchitecture>amd64</ProductArchitecture>
+    </InstallationTarget>
+    <InstallationTarget Id="Microsoft.VisualStudio.Community" Version="[17.0,19.0)">
+      <ProductArchitecture>arm64</ProductArchitecture>
+    </InstallationTarget>
+    <InstallationTarget Id="Microsoft.VisualStudio.Pro" Version="[17.0,19.0)">
+      <ProductArchitecture>amd64</ProductArchitecture>
+    </InstallationTarget>
+    <InstallationTarget Id="Microsoft.VisualStudio.Pro" Version="[17.0,19.0)">
+      <ProductArchitecture>arm64</ProductArchitecture>
+    </InstallationTarget>
+    <InstallationTarget Id="Microsoft.VisualStudio.Enterprise" Version="[17.0,19.0)">
+      <ProductArchitecture>amd64</ProductArchitecture>
+    </InstallationTarget>
+    <InstallationTarget Id="Microsoft.VisualStudio.Enterprise" Version="[17.0,19.0)">
+      <ProductArchitecture>arm64</ProductArchitecture>
+    </InstallationTarget>
   </Installation>
+  <Prerequisites>
+    <Prerequisite Id="Microsoft.VisualStudio.Component.CoreEditor" Version="[17.0,19.0)" DisplayName="Visual Studio core editor" />
+  </Prerequisites>
   <Dependencies />
   <Assets>
-    <Asset Type="Microsoft.VisualStudio.VsPackage" Path="languages.pkgdef" />
+    <Asset Type="Microsoft.VisualStudio.VsPackage" d:Source="Project" d:ProjectName="BasiCode4.VisualStudio" Path="|BasiCode4.VisualStudio;PkgdefProjectOutputGroup|" />
+    <Asset Type="Microsoft.VisualStudio.VsPackage" d:Source="File" Path="languages.pkgdef" />
+    <Asset Type="Microsoft.VisualStudio.MefComponent" Path="BasiCode4.VisualStudio.dll" />
   </Assets>
 </PackageManifest>

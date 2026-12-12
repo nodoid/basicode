@@ -12,7 +12,10 @@ BASICODE-3 language support for VS Code, backed by the BasiCode4 .NET interprete
   (uppercase keywords, ASCII, line numbers, `: ` separators) before it is written.
 - **F5 debugging**: a Debug Adapter Protocol implementation with entry stop, breakpoints, step
   in/over/out, call stack, globals, arrays and expression evaluation.
-- Commands: `BASICODE: Run File`, `BASICODE: Check File`.
+- Commands: `BASICODE: Run File`, `BASICODE: Check File`, `BASICODE: Create Runnable File`.
+- **Runnable file**: `BASICODE: Create Runnable File` bundles the active program with a platform
+  runtime into one self-contained executable. Point `basiCode4.runtimePath` at a file from
+  `scripts/build-runtimes.sh` (Windows, macOS or Linux).
 
 ## Requirements
 
@@ -53,6 +56,7 @@ integrated terminal. Under the debugger, provide input lines through the `input`
 | Setting | Default | Meaning |
 | --- | --- | --- |
 | `basiCode4.cliPath` | `basicode` | CLI executable or path to `BasiCode4.Cli.dll` |
+| `basiCode4.runtimePath` | `""` | Runtime for `Create Runnable File`; empty uses `BASICODE_RUNTIME` or the runtime beside the CLI |
 | `basiCode4.checkOnSave` | `true` | Publish portability diagnostics after saving |
 | `basiCode4.formatOnSave` | `true` | Canonicalise the document before saving |
 

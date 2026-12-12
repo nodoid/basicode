@@ -33,6 +33,7 @@ public static class CliApp
                 "run" => RunProgram(rest, input, output, error),
                 "check" => CheckProgram(rest, output, error),
                 "format" => FormatProgram(rest, output, error),
+                "bundle" => BundleProgram(rest, output, error),
                 "debug" => DebugProgram(rest, error, dapInput, dapOutput),
                 "help" or "--help" or "-h" => PrintUsageAndSucceed(output),
                 "version" or "--version" => PrintVersion(output),
@@ -175,6 +176,125 @@ public static class CliApp
         return 0;
     }
 
+    /// <summary>Runs a program that was embedded in a runtime executable.</summary>
+    public static int RunBundled(string source, TextReader input, TextWriter output, TextWriter error)
+    {
+        var loaded = BasicSource.Parse(source);
+        ReportDiagnostics(loaded.Diagnostics, error);
+        if (!loaded.Success)
+        {
+            return 1;
+        }
+
+        var terminal = new ConsoleTerminal(output, input);
+        var interpreter = new Interpreter(
+            loaded.Program!,
+            terminal,
+            new InterpreterOptions { MaxSteps = 10_000_000 });
+
+        try
+        {
+            interpreter.Run();
+            return 0;
+        }
+        catch (BasicRuntimeException exception)
+        {
+            error.WriteLine(exception.Message);
+            return 3;
+        }
+    }
+
+    private static int BundleProgram(string[] args, TextWriter output, TextWriter error)
+    {
+        var file = FirstPositional(args);
+        if (file is null)
+        {
+            error.WriteLine("Usage: basicode bundle <file> [-o <output>] [--runtime <path>]");
+            return 2;
+        }
+
+        var runtime = GetOptionValue(args, "--runtime") ?? Environment.GetEnvironmentVariable("BASICODE_RUNTIME");
+        if (string.IsNullOrWhiteSpace(runtime))
+        {
+            runtime = Path.Combine(
+                AppContext.BaseDirectory,
+                OperatingSystem.IsWindows() ? "basicode-runtime.exe" : "basicode-runtime");
+        }
+
+        if (!File.Exists(runtime))
+        {
+            error.WriteLine($"Runtime not found: {runtime}");
+            error.WriteLine("Create one for this platform, then pass --runtime or set BASICODE_RUNTIME:");
+            error.WriteLine("  dotnet publish src/BasiCode4.Cli -r <rid> --self-contained -p:PublishSingleFile=true");
+            return 2;
+        }
+
+        var loaded = BasicSource.LoadFile(file);
+        ReportDiagnostics(loaded.Diagnostics, error);
+        if (!loaded.Success)
+        {
+            return 1;
+        }
+
+        var formatted = Formatter.Format(loaded.Program!);
+        if (!formatted.Success)
+        {
+            ReportDiagnostics(formatted.Diagnostics, error);
+            return 1;
+        }
+
+        var target = GetOptionValue(args, "-o")
+                     ?? GetOptionValue(args, "--output")
+                     ?? DefaultBundlePath(file, runtime);
+
+        var bytes = ProgramBundle.Embed(File.ReadAllBytes(runtime), formatted.Text);
+        File.WriteAllBytes(target, bytes);
+
+        if (!OperatingSystem.IsWindows())
+        {
+            File.SetUnixFileMode(
+                target,
+                UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute |
+                UnixFileMode.GroupRead | UnixFileMode.GroupExecute |
+                UnixFileMode.OtherRead | UnixFileMode.OtherExecute);
+        }
+
+        output.WriteLine($"Bundled {file} into {target} ({bytes.Length} bytes)");
+        return 0;
+    }
+
+    private static string DefaultBundlePath(string file, string runtime)
+    {
+        var directory = Path.GetDirectoryName(Path.GetFullPath(file)) ?? Environment.CurrentDirectory;
+        var name = Path.GetFileNameWithoutExtension(file);
+        var extension = string.Equals(Path.GetExtension(runtime), ".exe", StringComparison.OrdinalIgnoreCase)
+            ? ".exe"
+            : string.Empty;
+        return Path.Combine(directory, name + extension);
+    }
+
+    private static string? FirstPositional(string[] args)
+    {
+        for (var i = 0; i < args.Length; i++)
+        {
+            var argument = args[i];
+            if (argument is "-o" or "--output" or "--runtime")
+            {
+                i++;
+                continue;
+            }
+
+            if (argument.StartsWith('-'))
+            {
+                continue;
+            }
+
+            return argument;
+        }
+
+        return null;
+    }
+
     private static int DebugProgram(string[] args, TextWriter error, Stream? dapInput, Stream? dapOutput)
     {
         var file = FirstArgument(args);
@@ -256,10 +376,14 @@ public static class CliApp
         output.WriteLine("  basicode run <file> [--max-steps N]");
         output.WriteLine("  basicode check <file> [--json]");
         output.WriteLine("  basicode format <file> [--write] [--eol crlf|cr|lf]");
+        output.WriteLine("  basicode bundle <file> [-o <output>] [--runtime <path>]");
         output.WriteLine("  basicode debug [file]");
         output.WriteLine("  basicode version");
         output.WriteLine();
         output.WriteLine("Saved programs are restricted to the BASICODE-3 subset so they stay loadable");
         output.WriteLine("by the original 1980s translators.");
+        output.WriteLine();
+        output.WriteLine("The bundle command copies a platform runtime and appends the program, producing a");
+        output.WriteLine("self-contained executable that needs no installed BASICODE interpreter.");
     }
 }

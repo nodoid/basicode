@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Builds the two code-free VSIX packages from the checked-in extension sources.
+# Builds the distributable editor packages from the checked-in extension sources.
+# The Visual Studio VSIX is a compiled VSPackage, so it is built separately (Windows only).
 set -euo pipefail
 
 root="$(cd "$(dirname "$0")/.." && pwd)"
@@ -7,7 +8,7 @@ dist="$root/dist"
 staging="$dist/_staging"
 
 rm -rf "$staging"
-mkdir -p "$dist" "$staging/vscode/extension" "$staging/visualstudio"
+mkdir -p "$dist" "$staging/vscode/extension"
 
 # --- VS Code ---------------------------------------------------------------
 cp "$root/editors/vscode/extension.vsixmanifest" "$staging/vscode/extension.vsixmanifest"
@@ -24,16 +25,7 @@ cp "$root/editors/vscode/snippets/basicode.json" "$staging/vscode/extension/snip
 (cd "$staging/vscode" && zip -X -q -r "$dist/BasiCode4-VSCode-1.0.0.vsix" .)
 
 # --- Visual Studio ---------------------------------------------------------
-cp "$root/editors/visualstudio/source.extension.vsixmanifest" "$staging/visualstudio/extension.vsixmanifest"
-cp "$root/editors/visualstudio/[Content_Types].xml" "$staging/visualstudio/[Content_Types].xml"
-cp "$root/editors/visualstudio/languages.pkgdef" "$staging/visualstudio/languages.pkgdef"
-cp "$root/editors/visualstudio/language-configuration.json" "$staging/visualstudio/language-configuration.json"
-cp "$root/editors/visualstudio/README.md" "$staging/visualstudio/README.md"
-mkdir -p "$staging/visualstudio/Grammars" "$staging/visualstudio/F5"
-cp "$root/editors/visualstudio/Grammars/basicode.tmLanguage.json" "$staging/visualstudio/Grammars/"
-cp "$root/editors/visualstudio/F5/README.md" "$staging/visualstudio/F5/README.md"
-
-(cd "$staging/visualstudio" && zip -X -q -r "$dist/BasiCode4-VisualStudio-1.0.0.vsix" .)
+"$root/editors/visualstudio/build.sh"
 
 rm -rf "$staging"
 echo "Built:"

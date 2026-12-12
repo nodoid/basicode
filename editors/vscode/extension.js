@@ -16,6 +16,7 @@ function activate(context) {
 
     context.subscriptions.push(
         vscode.commands.registerCommand('basiCode4.runFile', runActiveFile),
+        vscode.commands.registerCommand('basiCode4.bundleFile', bundleActiveFile),
         vscode.commands.registerCommand('basiCode4.checkFile', async () => {
             const document = activeDocument();
             if (document) {
@@ -110,6 +111,39 @@ async function runActiveFile() {
     const terminal = vscode.window.createTerminal({ name: 'BASICODE', cwd: path.dirname(document.uri.fsPath) });
     terminal.show();
     terminal.sendText(command, true);
+}
+
+async function bundleActiveFile() {
+    const document = activeDocument();
+    if (!document) {
+        return;
+    }
+
+    if (document.isDirty) {
+        await document.save();
+    }
+
+    const args = ['bundle', document.uri.fsPath];
+    const runtime = String(
+        vscode.workspace.getConfiguration('basiCode4', document.uri).get('runtimePath', '')).trim();
+    if (runtime) {
+        args.push('--runtime', runtime);
+    }
+
+    const result = await runCli(args);
+    if (result.code !== 0) {
+        reportCliFailure('bundle', result);
+        return;
+    }
+
+    const message = result.stdout.trim() || 'Runnable file created.';
+    const match = / into (.+?) \(\d+ bytes\)$/.exec(message);
+    const action = match
+        ? await vscode.window.showInformationMessage(message, 'Reveal')
+        : await vscode.window.showInformationMessage(message);
+    if (action === 'Reveal' && match) {
+        await vscode.commands.executeCommand('revealFileInOS', vscode.Uri.file(match[1]));
+    }
 }
 
 async function formatDocument(document) {

@@ -7,6 +7,7 @@ by all three editor integrations, so checking and formatting are identical every
 basicode run <file> [--max-steps N]
 basicode check <file> [--json]
 basicode format <file> [--write] [--eol crlf|cr|lf]
+basicode bundle <file> [-o <output>] [--runtime <path>]
 basicode debug [file]
 basicode help
 basicode version
@@ -18,7 +19,7 @@ basicode version
 | --- | --- |
 | 0 | Success, or a check with no errors |
 | 1 | Load/validation errors, or formatting could not produce a portable line |
-| 2 | Usage error (missing file, bad option, `debug` without a DAP editor) |
+| 2 | Usage error (missing file, bad option, missing runtime, `debug` without a DAP editor) |
 | 3 | BASIC runtime error |
 | 4 | I/O or access error |
 
@@ -81,6 +82,29 @@ Formatting is deliberately not a best-effort pretty-printer: it parses with the 
 refuses files with errors. It also refuses a line that would exceed 60 characters after
 canonicalisation (`BC4001`), because silently wrapping or truncating would change the program.
 
+## bundle
+
+```bash
+basicode bundle examples/hello.bas --runtime dist/runtimes/osx-arm64/basicode
+basicode bundle examples/hello.bas --runtime dist/runtimes/win-arm64/basicode.exe -o hello.exe
+```
+
+Creates a single runnable file: a self-contained BasiCode4 runtime with the canonical form of the
+program appended. Windows (`win-x64`, `win-arm64`), macOS (`osx-arm64`, `osx-x64`) and Linux
+(`linux-x64`, `linux-arm64`) runtimes are built by `scripts/build-runtimes.sh` into
+`dist/runtimes/<rid>/`. The target machine needs neither .NET nor an installed BasiCode4 copy.
+Any host can bundle for any runtime, so a macOS build machine can produce a Windows `.exe`.
+
+- The program is loaded and validated first; errors exit 1 and no file is written.
+- `--runtime` selects the runtime, otherwise `BASICODE_RUNTIME`, otherwise `basicode-runtime`
+  (`basicode-runtime.exe`) next to the CLI.
+- `-o`/`--output` sets the destination; the default is the program name beside the source, with
+  `.exe` when the runtime is a Windows executable.
+- The output is made executable on macOS. Arguments passed to the bundled file are ignored.
+
+A bundled executable runs its embedded program immediately, so `basicode bundle` must not be used
+as the runtime for another bundle.
+
 ## debug
 
 ```bash
@@ -120,6 +144,8 @@ Common checks:
 dotnet run --project src/BasiCode4.Cli -- run examples/hello.bas
 dotnet run --project src/BasiCode4.Cli -- check examples/data.bas
 dotnet run --project src/BasiCode4.Cli -- format examples/bascoder.bas --write
+dotnet run --project src/BasiCode4.Cli -- bundle examples/hello.bas \
+  --runtime dist/runtimes/osx-arm64/basicode
 ```
 
 To put the CLI on `PATH`:

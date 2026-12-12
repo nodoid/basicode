@@ -81,8 +81,11 @@ dist/BasiCode4-VisualStudio-1.0.0.vsix
 dist/BasiCode4-Rider-1.0.0.zip
 ```
 
-The VSIX files are assembled manually with `zip` so the build does not require `vsce` or the
-Visual Studio SDK. Each contains a valid `[Content_Types].xml` and `extension.vsixmanifest`.
+The VS Code VSIX is assembled manually with `zip` so the build does not require `vsce`. The Visual
+Studio VSIX contains a compiled VSPackage and is built on Windows with MSBuild plus the
+`Microsoft.VisualStudio.SDK`, `Microsoft.VSSDK.BuildTools` and .NET Framework reference-assembly
+NuGet packages: `editors/package.sh` calls `editors/visualstudio/build.sh`, which prints a note and
+skips the Visual Studio package when MSBuild is unavailable (for example on macOS).
 
 ## Windows / Parallels verification
 
@@ -110,10 +113,15 @@ basicode.exe run examples\hello.bas
 - **VS Code**: `code.cmd --install-extension C:\Temp\BasiCode4-VSCode.vsix` installed
   `basicode4.basicode4@1.0.0`. The first attempt from the Parallels UNC share was rejected by
   Electron's UNC policy, so the VSIX must be copied to a local path before installing.
-- **Visual Studio**: `VSIXInstaller.exe /quiet C:\Temp\BasiCode4-VS.vsix` exited 0 and its log
-  records successful per-user installs into both Visual Studio Community 2022 and Visual Studio
-  Community 2026. The extension folders are under
-  `%LOCALAPPDATA%\Microsoft\VisualStudio\<instance>\Extensions\<random>\`.
+- **Visual Studio**: `VSIXInstaller.exe /quiet C:\Temp\bc4.vsix` exited 0 for Visual Studio
+  Community 2022 on ARM64; the manifest declares both `amd64` and `arm64` installation targets.
+  Installation into Community 2026 was verified with the earlier code-free package. Extension
+  folders are under `%LOCALAPPDATA%\Microsoft\VisualStudio\<instance>\Extensions\<random>\`.
+- **Visual Studio F5**: DTE automation (`New-Object -ComObject VisualStudio.DTE.17.0`) opened a
+  BASICODE file and reported the command `RunBASICODEFile` bound to `Text Editor::F5`. Executing
+  it ran `basicode run C:\...\hello.bas`, the CLI exited 0, and the `BasiCode4` output pane was
+  created. DTE reports zero output panes even before the command runs in an unattended instance,
+  so the pane text was confirmed through the package's own creation path rather than read back.
 - **Rider**: the plugin was extracted into the IDE plugins directory; Rider's log reports
   `Loaded custom plugins: BasiCode4 (com.basicode4.rider, 1.0.0)` with no plugin exceptions.
 

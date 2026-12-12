@@ -4,8 +4,8 @@
   <version>1.0.0</version>
   <vendor>BasiCode4</vendor>
   <description><![CDATA[
-    BASICODE-3 support for Rider: .bas / .bascode file type, save-time portability checking
-    through the BasiCode4 CLI, and F5 execution of the active program.<br/>
+    BASICODE-3 support for Rider: .bas / .bascode file type with syntax highlighting, save-time
+    portability checking through the BasiCode4 CLI, and F5 execution of the active program.<br/>
     Set the <code>BASICODE_CLI</code> environment variable when the CLI is not on PATH.
   ]]></description>
   <depends>com.intellij.modules.platform</depends>
@@ -13,6 +13,9 @@
 
   <extensions defaultExtensionNs="com.intellij">
     <fileTypeFactory implementation="com.basicode4.rider.BasiCode4FileTypeFactory" />
+    <lang.parserDefinition language="BASICODE" implementationClass="com.basicode4.rider.BasiCode4ParserDefinition" />
+    <lang.syntaxHighlighterFactory language="BASICODE" implementationClass="com.basicode4.rider.BasiCode4SyntaxHighlighterFactory" />
+    <colorSettingsPage implementation="com.basicode4.rider.BasiCode4ColorSettingsPage" />
     <fileDocumentManagerListener implementation="com.basicode4.rider.BasiCode4SaveChecker" />
     <notificationGroup id="BASICODE" displayType="BALLOON" />
   </extensions>
@@ -24,6 +27,12 @@
             description="Run the active BASICODE program with the BasiCode4 CLI">
       <add-to-group group-id="ToolsMenu" anchor="last" />
       <keyboard-shortcut keymap="$default" first-keystroke="F5" />
+    </action>
+    <action id="BasiCode4.BundleFile"
+            class="com.basicode4.rider.BundleBasicodeAction"
+            text="Create Runnable File"
+            description="Bundle the active BASICODE program with a platform runtime into a runnable file">
+      <add-to-group group-id="ToolsMenu" anchor="last" />
     </action>
   </actions>
 </idea-plugin>

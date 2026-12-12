@@ -3,8 +3,8 @@
 BasiCode4 is a modern .NET implementation of **BASICODE-3**, the portable BASIC dialect that let
 one program run on Commodore, Sinclair, Acorn, Atari, Tandy and other 1980s micros. It provides a
 strict interpreter and checker, a canonical writer that keeps saved files loadable by the original
-BASICODE translators, a Debug Adapter Protocol server for F5, and installers for Visual Studio,
-VS Code and Rider.
+BASICODE translators, self-contained runnable files for Windows and macOS, a Debug Adapter Protocol
+server for F5, and installers for Visual Studio, VS Code and Rider.
 
 ```
 1000 A=1000: GOTO 20: REM HELLO WORLD
@@ -23,11 +23,19 @@ dotnet run --project src/BasiCode4.Cli -- check examples/hello.bas
 dotnet run --project src/BasiCode4.Cli -- format examples/hello.bas
 ```
 
-Publish a standalone CLI:
+Publish a standalone CLI, or build the per-platform runtimes used for runnable files:
 
 ```bash
 dotnet publish src/BasiCode4.Cli -c Release -r osx-arm64 --self-contained -o dist/cli/osx-arm64
-# linux-x64, win-x64, osx-x64 are equally valid
+./scripts/build-runtimes.sh   # osx-arm64, osx-x64, win-x64, win-arm64 in dist/runtimes/
+```
+
+Turn a program into a runnable file (no .NET or BASICODE install needed on the target machine):
+
+```bash
+dotnet run --project src/BasiCode4.Cli -- bundle examples/hello.bas \
+  --runtime dist/runtimes/osx-arm64/basicode
+./examples/hello
 ```
 
 ## What is implemented
@@ -40,10 +48,11 @@ dotnet publish src/BasiCode4.Cli -c Release -r osx-arm64 --self-contained -o dis
 | Canonical formatter that re-saves legacy-loadable files | Implemented |
 | Portability diagnostics with stable `BCxxxx` codes | Implemented |
 | Debug Adapter Protocol (F5, breakpoints, stepping, variables, evaluate) | Implemented |
+| Self-contained runnable files (`basicode bundle`) | Windows, macOS and Linux x64/arm64 runtimes |
 | VS Code extension and VSIX | `dist/BasiCode4-VSCode-1.0.0.vsix` |
 | Visual Studio 2022 VSIX | `dist/BasiCode4-VisualStudio-1.0.0.vsix` |
 | Rider plugin | `dist/BasiCode4-Rider-1.0.0.zip` |
-| xunit tests with coverage gate | 264 tests, >99% line coverage |
+| xunit tests with coverage gate | 282 tests, >99% line coverage |
 
 ## Repository layout
 
@@ -52,9 +61,10 @@ src/BasiCode4.Core      Lexer, parser, validator, formatter, interpreter, DAP se
 src/BasiCode4.Cli       `basicode` command-line host
 tests/BasiCode4.Tests   xunit tests and coverage settings
 editors/vscode          VS Code extension source and VSIX manifest
-editors/visualstudio    Visual Studio VSIX source and F5 setup
+editors/visualstudio    Visual Studio VSPackage and VSIX source
 editors/rider           Rider plugin source and build script
 examples                Portable sample programs
+scripts                 Platform runtime build (runnable files)
 docs                    Language, CLI, compatibility, debugging and architecture guides
 dist                    Built installers
 ```
@@ -63,10 +73,12 @@ dist                    Built installers
 
 - **VS Code**: install the VSIX, then press F5 in a `.bas` file. Saving checks portability and
   writes canonical BASICODE form. See [docs/editors.md](docs/editors.md).
-- **Visual Studio 2022**: install the VSIX for file type and colouring; F5 is mapped to the
-  `basicode` external tool as described in `editors/visualstudio/F5/README.md`.
-- **Rider**: install the plugin zip from disk. F5 runs the active file and saving reports
-  portability errors. Set `BASICODE_CLI` if `basicode` is not on `PATH`.
+- **Visual Studio 2022 / 2026**: install the VSIX for file type, colouring and the built-in F5
+  command, which runs the active program in the BasiCode4 output pane. See
+  [docs/editors.md](docs/editors.md).
+- **Rider**: install the plugin zip from disk for syntax highlighting, F5, save-time portability
+  errors and **Tools > Create Runnable File**. Set `BASICODE_CLI` if the CLI is not in the default
+  per-user install or on `PATH`.
 
 The debugger is a dependency-free DAP server (`basicode debug`). F5 stops on entry, honors
 breakpoints, steps in/over/out, shows variables and arrays, and evaluates expressions while
@@ -82,6 +94,24 @@ lines from 1000 to 32767 in ascending order, canonical spacing and `: ` statemen
 `basicode format --write file.bas` performs the rewrite. The VS Code extension does it on every
 save, and `basicode check` fails with exit code 1 if any construct is outside the portable subset.
 See [docs/compatibility.md](docs/compatibility.md) for the exact rules and known dialect limits.
+
+## Runnable files
+
+`basicode bundle` copies a platform runtime and appends the formatted program, producing one
+self-contained executable that starts that program. Windows, macOS and Linux runtimes are published
+by `scripts/build-runtimes.sh`; each is a single file with the .NET runtime inside, so the target
+machine needs no installed .NET and no BASICODE interpreter.
+
+```bash
+./scripts/build-runtimes.sh
+basicode bundle examples/hello.bas --runtime dist/runtimes/win-arm64/basicode.exe -o hello.exe
+basicode bundle examples/hello.bas --runtime dist/runtimes/osx-arm64/basicode -o hello
+```
+
+The output defaults to the program name next to the source (`hello.exe` for a Windows runtime).
+Syntax errors stop the bundle, and `--runtime` or `BASICODE_RUNTIME` chooses the runtime. VS Code
+(`BASICODE: Create Runnable File`) and Rider (`Tools > Create Runnable File`) run the same command on
+the active editor. See [docs/cli.md](docs/cli.md#bundle).
 
 ## Documentation
 

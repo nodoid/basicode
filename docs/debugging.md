@@ -7,8 +7,9 @@ implementation of the Debug Adapter Protocol (DAP) over stdin/stdout, launched w
 basicode debug [program.bas]
 ```
 
-Visual Studio uses a different integration because its debugger cannot be extended by a
-grammar-only VSIX; see [editors.md](editors.md#visual-studio-2022).
+Visual Studio does not host the DAP adapter. Its extension installs a VSPackage whose F5 command
+runs `basicode run` and streams the output into the **BasiCode4** pane; see
+[editors.md](editors.md#visual-studio-2022-and-2026).
 
 ## Launch configuration
 

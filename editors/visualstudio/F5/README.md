@@ -1,20 +1,50 @@
-# F5 in Visual Studio 2022
+# F5 in Visual Studio
 
-Visual Studio's debugger is not extensible through a grammar-only VSIX, so F5 is wired to the
-BasiCode4 CLI as an external tool. This keeps the extension code-free and installable.
+F5 is built into the BasiCode4 extension. No external tool or keyboard binding needs to be
+configured.
 
-1. Install the CLI so `basicode.exe` is on `PATH` (see `docs/editors.md`).
-2. Open **Tools > External Tools...** and configure slot 1:
-   - Title: `Run BASICODE`
-   - Command: `basicode.exe` (or the full path)
-   - Arguments: `run "$(ItemPath)"`
-   - Initial directory: `$(ItemDir)`
-   - Tick **Use Output window**.
-3. Open **Tools > Options > Environment > Keyboard**, search for `Tools.ExternalCommand1`,
-   assign it to `F5` and choose the **Text Editor** scope.
-4. Save the binding into a `.vssettings` file with **Tools > Import and Export Settings** and
-   share that file with your team.
+## Behaviour
 
-When the cursor is in a BASICODE editor, F5 now runs the file and streams its output to the
-Output window. Interactive `INPUT` programs should be launched from a terminal instead, because
-the Output window is not an interactive stdin.
+1. Open a `.bas` or `.bascode` file so it is the active document.
+2. Press **F5** (or use **Tools > Run BASICODE File**).
+3. The file is saved, `basicode run "<file>"` starts in the file's directory, and its output is
+   written to the **BasiCode4** output pane, ending with `BASICODE: exit code N`.
+
+The command is hidden for every other file type, so F5 continues to start the normal Visual Studio
+debugger in C#, VB, C++ and other editors.
+
+## The CLI cannot be found
+
+The extension tries, in order:
+
+1. `%BASICODE_CLI%`;
+2. `%LOCALAPPDATA%\BasiCode4\basicode.exe`;
+3. `basicode` on `PATH`.
+
+Install the CLI to the default location:
+
+```powershell
+dotnet publish src\BasiCode4.Cli -c Release -o "$env:LOCALAPPDATA\BasiCode4"
+```
+
+Or set a path for the current user and restart Visual Studio:
+
+```powershell
+setx BASICODE_CLI "D:\tools\basicode.exe"
+```
+
+When none of the candidates exists, a message box names the value that was tried.
+
+## Interactive programs
+
+The output pane only shows text. Programs that use `INPUT` need a terminal, for example:
+
+```powershell
+basicode run examples\loop.bas
+```
+
+## Changing the shortcut
+
+**Tools > Options > Environment > Keyboard**, search for `RunBASICODEFile`, and assign another
+shortcut in the **Text Editor** scope. Removing the F5 assignment restores the normal debugger
+behaviour for BASICODE files as well.

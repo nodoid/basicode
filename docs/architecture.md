@@ -76,6 +76,15 @@ The statement budget (`InterpreterOptions.MaxSteps`) and call-depth limit protec
 `System.Console`; `StringTerminal` is used by tests; the debugger supplies an `EventTerminal`
 that forwards output to DAP events and consumes scripted input.
 
+## Runnable files
+
+`ProgramBundle` writes `[runtime][program UTF-8][marker][Int64 length]` and reads the trailer from
+the end, so a bundled executable is an ordinary self-contained .NET single-file app plus data.
+Appending is safe because the single-file host locates its own bundle through offsets, not EOF
+(verified on macOS arm64 and Windows arm64). `scripts/build-runtimes.sh` publishes a self-contained
+single-file runtime per RID; bundling is only file concatenation, so any platform can produce a
+runnable file for any other supported runtime.
+
 ## Debugger
 
 `DapServer` reads `Content-Length` framed JSON from a stream and writes responses/events under a
@@ -91,13 +100,18 @@ synthesising `X = <expression>` and evaluating the right-hand side in the paused
 ## CLI and hosts
 
 `CliApp.Run` takes explicit `TextReader`/`TextWriter`/streams, so every command is testable without
-a process. `Program.cs` only forwards `Console` streams and the exit code. `debug` requires stream
-arguments because a console cannot carry DAP framing reliably.
+a process. `Program.cs` forwards `Console` streams and the exit code, except when the running
+executable carries an embedded program: `ProgramBundle` reads a program appended by
+`basicode bundle` and `CliApp.RunBundled` runs it. `debug` requires stream arguments because a
+console cannot carry DAP framing reliably.
 
 The VS Code extension is plain CommonJS (`editors/vscode/extension.js`): it registers language
 features, on-save formatting/checking, commands and a `DebugAdapterExecutable` descriptor. The
-Visual Studio VSIX is declarative TextMate registration. The Rider plugin is a small Java action
-compiled against the local IDE platform jars; it invokes the CLI for run and save checking.
+Visual Studio extension pairs declarative TextMate registration with a small `AsyncPackage`: a
+`.vsct` command table adds the Tools button and the text-editor F5 binding, and the package runs
+the CLI and writes to an output pane. The Rider plugin is a Java lexer, syntax highlighter, colour
+settings page and actions compiled against the local IDE platform jars; it invokes the CLI for run
+and save checking.
 
 ## Design choices
 
