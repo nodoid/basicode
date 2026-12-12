@@ -29,6 +29,7 @@ Publish a standalone CLI, or build the per-platform runtimes used for runnable f
 
 ```bash
 dotnet publish src/BasiCode4.Cli -c Release -r osx-arm64 --self-contained -o dist/cli/osx-arm64
+./scripts/install-cli.sh      # self-contained CLI + bundle runtime in the folder the editors search
 ./scripts/build-runtimes.sh   # Windows, macOS and Linux (glibc, musl, 32-bit ARM) in dist/runtimes/
 ./scripts/build-freebsd.sh    # framework-dependent build for FreeBSD's lang/dotnet port
 ./scripts/fetch-basicode-examples.sh   # 1000+ BASICODE-2/-3 programs from the broadcast archive
@@ -56,7 +57,7 @@ dotnet run --project src/BasiCode4.Cli -- bundle examples/hello.bas \
 | VS Code extension and VSIX | `dist/BasiCode4-VSCode-1.0.0.vsix` |
 | Visual Studio 2022 VSIX | `dist/BasiCode4-VisualStudio-1.0.0.vsix` |
 | Rider plugin | `dist/BasiCode4-Rider-1.0.0.zip` |
-| xunit tests with coverage gate | 284 tests, >99% line coverage |
+| xunit tests with coverage gate | 304 tests, 98% line coverage |
 
 ## Repository layout
 

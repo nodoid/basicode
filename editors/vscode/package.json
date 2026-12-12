@@ -136,8 +136,8 @@
       "properties": {
         "basiCode4.cliPath": {
           "type": "string",
-          "default": "basicode",
-          "description": "Path to the basicode executable, or to BasiCode4.Cli.dll (invoked with dotnet)."
+          "default": "",
+          "description": "Path to the basicode executable, or to BasiCode4.Cli.dll (invoked with dotnet). Leave empty to use BASICODE_CLI, the per-user BasiCode4 install, or basicode on PATH."
         },
         "basiCode4.checkOnSave": {
           "type": "boolean",

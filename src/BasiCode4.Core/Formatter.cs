@@ -18,7 +18,12 @@ public static class Formatter
     public const string Cr = "\r";
     public const string Lf = "\n";
 
-    public static FormatResult Format(BasicProgram program, string newline = CrLf)
+    /// <summary>
+    /// Writes the canonical form. Lines longer than 60 characters are reported as <c>BC4001</c>
+    /// unless <paramref name="allowLongLines"/> is set, which bundling does because an executable
+    /// never travels through the tape interchange format.
+    /// </summary>
+    public static FormatResult Format(BasicProgram program, string newline = CrLf, bool allowLongLines = false)
     {
         ArgumentNullException.ThrowIfNull(program);
         var diagnostics = new DiagnosticBag();
@@ -27,7 +32,7 @@ public static class Formatter
         foreach (var line in program.Lines)
         {
             var text = FormatLine(line);
-            if (text.Length > BasicodeStandard.MaxLineLength)
+            if (!allowLongLines && text.Length > BasicodeStandard.MaxLineLength)
             {
                 diagnostics.Error(
                     "BC4001",

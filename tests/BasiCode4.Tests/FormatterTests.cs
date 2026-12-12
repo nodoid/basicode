@@ -188,4 +188,20 @@ public class FormatterTests
         Assert.False(result.Success);
         Assert.Contains("BC4001", result.Diagnostics.Select(d => d.Code));
     }
+
+    [Fact]
+    public void CanWriteLongLinesWhenTheCallerAllowsThem()
+    {
+        var source =
+            "1000 A=1000: GOTO 20: REM T\n" +
+            "1010 PRINT \"" + new string('X', 55) + "\"\n" +
+            "1020 GOTO 950";
+        var program = TestSupport.Load(source).Program!;
+
+        var result = Formatter.Format(program, "\n", allowLongLines: true);
+
+        Assert.True(result.Success);
+        Assert.DoesNotContain("BC4001", result.Diagnostics.Select(d => d.Code));
+        Assert.Contains(new string('X', 55), result.Text);
+    }
 }

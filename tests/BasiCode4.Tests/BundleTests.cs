@@ -112,6 +112,38 @@ public class BundleTests
     }
 
     [Fact]
+    public void BundleKeepsArchiveLinesLongerThanSixtyCharacters()
+    {
+        var source = TempPath();
+        var runtime = TempPath(".bin");
+        var target = TempPath(string.Empty);
+        // Compact archive style: 40 characters on disk, over 60 once canonical spacing is added.
+        File.WriteAllText(
+            source,
+            "1000 A=1000: GOTO 20: REM T\n1010 A=1:B=2:C=3:D=4:E=5:F=6:G=7:H=8\n1020 GOTO 950");
+        File.WriteAllBytes(runtime, Runtime);
+
+        try
+        {
+            var result = Invoke("bundle", source, "-o", target, "--runtime", runtime);
+
+            Assert.Equal(0, result.Code);
+            Assert.DoesNotContain("BC4001", result.Err);
+            Assert.True(ProgramBundle.TryReadFile(target, out var embedded));
+            Assert.Contains("1010 A = 1: B = 2", embedded);
+        }
+        finally
+        {
+            File.Delete(source);
+            File.Delete(runtime);
+            if (File.Exists(target))
+            {
+                File.Delete(target);
+            }
+        }
+    }
+
+    [Fact]
     public void BundleRequiresRuntime()
     {
         var source = TempPath();
@@ -296,6 +328,24 @@ public class BundleTests
 
         Assert.Equal(1, code);
         Assert.Contains("BC", error.ToString());
+    }
+
+    [Fact]
+    public void RunBundledDoesNotApplyTheSixtyColumnRule()
+    {
+        var output = new StringWriter();
+        var error = new StringWriter();
+        var longLine = "1010 PRINT \"" + new string('X', 60) + "\"";
+
+        var code = CliApp.RunBundled(
+            "1000 A=1000: GOTO 20: REM T\n" + longLine + "\n1020 GOTO 950",
+            new StringReader(string.Empty),
+            output,
+            error);
+
+        Assert.Equal(0, code);
+        Assert.DoesNotContain("BC2003", error.ToString());
+        Assert.Contains(new string('X', 60), output.ToString());
     }
 
     [Fact]

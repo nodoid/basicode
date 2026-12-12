@@ -129,6 +129,9 @@ existing non-empty output directory is never overwritten (`exit 2`).
   `dotnet publish` without `-r`) falls back to the launcher directory described above.
 - `-o`/`--output` sets the destination; the default is the program name beside the source, with
   `.exe` when the runtime is a Windows executable.
+- Lines longer than 60 characters do not stop a bundle. The executable never travels through the
+tape interchange format, so `BC4001` is ignored and the embedded program is not re-checked for it
+at startup; `check` and `format` still enforce the limit on saved files.
 - The output is made executable on macOS. Arguments passed to the bundled file are ignored.
 
 A bundled executable runs its embedded program immediately, so `basicode bundle` must not be used
@@ -177,7 +180,14 @@ dotnet run --project src/BasiCode4.Cli -- bundle examples/hello.bas \
   --runtime dist/runtimes/osx-arm64/basicode
 ```
 
-To install the CLI, publish it self-contained for the machine's runtime identifier:
+The shortest install is the script, which works out the platform, publishes into the per-user
+folder the editors search and prints the path:
+
+```bash
+./scripts/install-cli.sh
+```
+
+To publish it yourself, use the machine's runtime identifier:
 
 ```bash
 dotnet publish src/BasiCode4.Cli -c Release -r osx-arm64 --self-contained \

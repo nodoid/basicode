@@ -22,7 +22,12 @@ public sealed record LoadResult(BasicProgram? Program, IReadOnlyList<Diagnostic>
 /// </summary>
 public static class BasicSource
 {
-    public static LoadResult Parse(string source)
+    /// <summary>
+    /// Loads and validates a program. <paramref name="allowLongLines"/> skips the 60-column rule
+    /// for text that never travels through the tape interchange format, such as the program embedded
+    /// in a bundled executable.
+    /// </summary>
+    public static LoadResult Parse(string source, bool allowLongLines = false)
     {
         ArgumentNullException.ThrowIfNull(source);
         var diagnostics = new DiagnosticBag();
@@ -86,7 +91,7 @@ public static class BasicSource
                 continue;
             }
 
-            if (line.Length > BasicodeStandard.MaxLineLength)
+            if (!allowLongLines && line.Length > BasicodeStandard.MaxLineLength)
             {
                 diagnostics.Error(
                     "BC2003",

@@ -21,15 +21,14 @@ BASICODE-3 language support for VS Code, backed by the BasiCode4 .NET interprete
 
 ## Requirements
 
-Install the BasiCode4 CLI and make `basicode` available (or point `basiCode4.cliPath` at
-`BasiCode4.Cli.dll`; it will be invoked with `dotnet`). Publish it self-contained and single-file
-for the machine's platform (`osx-arm64`, `osx-x64`, `linux-x64`, `linux-arm64`, `win-x64`,
-`win-arm64`); the same executable is the runtime used by `Create Runnable File`.
+Install the BasiCode4 CLI with `./scripts/install-cli.sh`. It publishes a self-contained,
+single-file build into the per-user folder the extension searches, and that same executable is the
+runtime used by `Create Runnable File`.
 
-```bash
-dotnet publish src/BasiCode4.Cli -c Release -r osx-arm64 --self-contained \
-  -p:PublishSingleFile=true -o ~/.local/share/BasiCode4
-```
+The extension finds the CLI through `basiCode4.cliPath` (which may name `BasiCode4.Cli.dll` to be
+run with `dotnet`), then `BASICODE_CLI`, then the per-user install (`~/Library/Application
+Support/BasiCode4` on macOS, `$XDG_DATA_HOME/BasiCode4` on Linux, `%LOCALAPPDATA%\BasiCode4` on
+Windows), then `basicode` on `PATH`.
 
 ## Install
 
@@ -60,7 +59,7 @@ integrated terminal. Under the debugger, provide input lines through the `input`
 
 | Setting | Default | Meaning |
 | --- | --- | --- |
-| `basiCode4.cliPath` | `basicode` | CLI executable or path to `BasiCode4.Cli.dll` |
+| `basiCode4.cliPath` | `""` | CLI executable or path to `BasiCode4.Cli.dll`; empty uses `BASICODE_CLI`, the per-user install, then `PATH` |
 | `basiCode4.runtimePath` | `""` | Runtime for `Create Runnable File`; empty uses `BASICODE_RUNTIME` or the runtime beside the CLI |
 | `basiCode4.checkOnSave` | `true` | Publish portability diagnostics after saving |
 | `basiCode4.formatOnSave` | `true` | Canonicalise the document before saving |

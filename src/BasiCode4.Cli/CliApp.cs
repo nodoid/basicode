@@ -180,7 +180,9 @@ public static class CliApp
     /// <summary>Runs a program that was embedded in a runtime executable.</summary>
     public static int RunBundled(string source, TextReader input, TextWriter output, TextWriter error)
     {
-        var loaded = BasicSource.Parse(source);
+        // The payload was validated when it was bundled; the 60-column interchange rule no longer
+        // applies, and canonical spacing can push an archive line past it.
+        var loaded = BasicSource.Parse(source, allowLongLines: true);
         ReportDiagnostics(loaded.Diagnostics, error);
         if (!loaded.Success)
         {
@@ -250,7 +252,9 @@ public static class CliApp
             return 1;
         }
 
-        var formatted = Formatter.Format(loaded.Program!);
+        // A bundled executable is not a tape file, so long archive lines only need to parse, not to
+        // fit the 60-column interchange limit that `check` and `format` still enforce.
+        var formatted = Formatter.Format(loaded.Program!, allowLongLines: true);
         if (!formatted.Success)
         {
             ReportDiagnostics(formatted.Diagnostics, error);

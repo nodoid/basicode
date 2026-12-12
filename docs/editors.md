@@ -1,7 +1,14 @@
 # Editor installation
 
-All three integrations call the same `basicode` CLI and use it as the bundling runtime. Publish it
-self-contained and single-file for the machine's platform first:
+All three integrations call the same `basicode` CLI and use it as the bundling runtime. The quickest
+install is the script, which publishes the right build for this machine into the folder the editors
+search (`scripts/install-cli.ps1` on Windows):
+
+```bash
+./scripts/install-cli.sh
+```
+
+Or publish it yourself, self-contained and single-file, for the machine's platform:
 
 ```bash
 dotnet publish src/BasiCode4.Cli -c Release -r osx-arm64 --self-contained \
@@ -37,7 +44,7 @@ Settings:
 
 | Setting | Default | Meaning |
 | --- | --- | --- |
-| `basiCode4.cliPath` | `basicode` | Executable, or a path to `BasiCode4.Cli.dll` (run with `dotnet`) |
+| `basiCode4.cliPath` | `""` | Executable, or a path to `BasiCode4.Cli.dll` (run with `dotnet`); empty uses `BASICODE_CLI`, the per-user install, then `basicode` on `PATH` |
 | `basiCode4.runtimePath` | `""` | Runtime used by `BASICODE: Create Runnable File` |
 | `basiCode4.checkOnSave` | `true` | Publish diagnostics after each save |
 | `basiCode4.formatOnSave` | `true` | Canonicalise before writing |

@@ -212,11 +212,54 @@ function physicalLineMap(document) {
     return map;
 }
 
+function perUserInstalls() {
+    if (process.platform === 'win32') {
+        return process.env.LOCALAPPDATA
+            ? [path.join(process.env.LOCALAPPDATA, 'BasiCode4', 'basicode.exe')]
+            : [];
+    }
+
+    if (process.platform === 'darwin') {
+        return [path.join(os.homedir(), 'Library', 'Application Support', 'BasiCode4', 'basicode')];
+    }
+
+    const share = process.env.XDG_DATA_HOME || path.join(os.homedir(), '.local', 'share');
+    return [path.join(share, 'BasiCode4', 'basicode')];
+}
+
+/** The CLI setting, BASICODE_CLI, the per-user install, then `basicode` on PATH. */
+function resolveCli() {
+    const configured = String(
+        vscode.workspace.getConfiguration('basiCode4').get('cliPath', '')).trim();
+    if (configured) {
+        return configured;
+    }
+
+    if (process.env.BASICODE_CLI) {
+        return process.env.BASICODE_CLI;
+    }
+
+    const installed = perUserInstalls().find((candidate) => fs.existsSync(candidate));
+    return installed || 'basicode';
+}
+
 function cliSpec(extraArgs) {
-    const configured = vscode.workspace.getConfiguration('basiCode4').get('cliPath', 'basicode');
-    const parts = String(configured).trim().split(/\s+/).filter(Boolean);
-    let command = parts.shift() || 'basicode';
-    const prefix = parts;
+    let configured = String(resolveCli()).trim();
+    if (configured.length > 1 && configured.startsWith('"') && configured.endsWith('"')) {
+        configured = configured.slice(1, -1);
+    }
+
+    // A configured setting may be a command line such as "dotnet path/basicode.dll", but a resolved
+    // install path may itself contain spaces (`~/Library/Application Support/BasiCode4`), so only
+    // split when the whole value is not an existing file.
+    let command = configured || 'basicode';
+    const prefix = [];
+    if (configured.includes(' ') && !fs.existsSync(configured)) {
+        const parts = configured.split(/\s+/).filter(Boolean);
+        command = parts.shift();
+        prefix.push(...parts);
+    }
+
     if (command.toLowerCase().endsWith('.dll')) {
         prefix.unshift(command);
         command = 'dotnet';
