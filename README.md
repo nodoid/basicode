@@ -3,8 +3,9 @@
 BasiCode4 is a modern .NET implementation of **BASICODE-3**, the portable BASIC dialect that let
 one program run on Commodore, Sinclair, Acorn, Atari, Tandy and other 1980s micros. It provides a
 strict interpreter and checker, a canonical writer that keeps saved files loadable by the original
-BASICODE translators, self-contained runnable files for Windows and macOS, a Debug Adapter Protocol
-server for F5, and installers for Visual Studio, VS Code and Rider.
+BASICODE translators, self-contained runnable files for Windows, macOS and Linux (a launcher folder
+on FreeBSD), a Debug Adapter Protocol server for F5, and installers for Visual Studio, VS Code and
+Rider.
 
 ```
 1000 A=1000: GOTO 20: REM HELLO WORLD
@@ -50,11 +51,11 @@ dotnet run --project src/BasiCode4.Cli -- bundle examples/hello.bas \
 | Canonical formatter that re-saves legacy-loadable files | Implemented |
 | Portability diagnostics with stable `BCxxxx` codes | Implemented |
 | Debug Adapter Protocol (F5, breakpoints, stepping, variables, evaluate) | Implemented |
-| Self-contained runnable files (`basicode bundle`) | Windows, macOS and Linux x64/arm64 runtimes |
+| Self-contained runnable files (`basicode bundle`) | Windows, macOS and Linux (x64, arm64, arm, musl); launcher folder on FreeBSD |
 | VS Code extension and VSIX | `dist/BasiCode4-VSCode-1.0.0.vsix` |
 | Visual Studio 2022 VSIX | `dist/BasiCode4-VisualStudio-1.0.0.vsix` |
 | Rider plugin | `dist/BasiCode4-Rider-1.0.0.zip` |
-| xunit tests with coverage gate | 282 tests, >99% line coverage |
+| xunit tests with coverage gate | 284 tests, >99% line coverage |
 
 ## Repository layout
 
@@ -114,6 +115,39 @@ The output defaults to the program name next to the source (`hello.exe` for a Wi
 Syntax errors stop the bundle, and `--runtime` or `BASICODE_RUNTIME` chooses the runtime. VS Code
 (`BASICODE: Create Runnable File`) and Rider (`Tools > Create Runnable File`) run the same command on
 the active editor. See [docs/cli.md](docs/cli.md#bundle).
+
+## FreeBSD quick start
+
+FreeBSD has no native .NET host to append a program to, so it gets a framework-dependent build that
+runs on the runtime from the ports collection.
+
+Build it on any machine with the .NET SDK, then copy the folder to the FreeBSD box:
+
+```bash
+./scripts/build-freebsd.sh
+scp -r dist/runtimes/freebsd-x64 examples/hello.bas freebsd:~/basicode/
+```
+
+On FreeBSD, install the runtime once and use the launcher:
+
+```bash
+sudo pkg install dotnet
+cd ~/basicode
+./basicode run hello.bas
+./basicode check hello.bas
+```
+
+Runnable files become a launcher folder instead of one executable, because there is no native host:
+
+```bash
+./basicode bundle hello.bas --runtime ./basicode.dll -o hello
+./hello/hello
+```
+
+That folder holds the runtime files with the program appended to `basicode.dll` and a `hello` script
+that starts it, so `dotnet` is the only requirement on the target machine. Re-bundling into an
+existing non-empty folder is refused instead of overwriting it. OpenBSD and NetBSD have no .NET
+runtime and are not supported.
 
 ## Documentation
 
