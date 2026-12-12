@@ -20,6 +20,8 @@ Professional and Enterprise, in both x64 and ARM64 installations.
 - The `BASICODE` TextMate language, grammar and language configuration.
 - `REM` comments, bracket pairs, auto-closing quotes and snippets.
 - **Tools > Run BASICODE File**, bound to **F5** in the text editor.
+- **Tools > Create Runnable File (BASICODE)**, which writes a Windows executable for the active
+  program next to it.
 
 ## F5
 
@@ -38,6 +40,14 @@ The CLI is resolved as:
 1. the `BASICODE_CLI` environment variable;
 2. `%LOCALAPPDATA%\BasiCode4\basicode.exe`;
 3. `basicode` on `PATH`.
+
+Publish it self-contained and single-file so the same executable is also the runtime that
+**Create Runnable File** appends the program to:
+
+```powershell
+dotnet publish src\BasiCode4.Cli -c Release -r win-x64 --self-contained `
+  -p:PublishSingleFile=true -o "$env:LOCALAPPDATA\BasiCode4"
+```
 
 Interactive `INPUT` programs need a terminal; the output pane is not an interactive stdin.
 

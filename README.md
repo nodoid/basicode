@@ -113,10 +113,11 @@ basicode bundle examples/hello.bas --runtime dist/runtimes/osx-arm64/basicode -o
 ```
 
 The output defaults to the program name next to the source (`hello.exe` for a Windows runtime).
-Syntax errors stop the bundle, and `--runtime` or `BASICODE_RUNTIME` chooses the runtime. VS Code
-(`BASICODE: Create Runnable File`), Visual Studio (`Tools > Create Runnable File (BASICODE)`) and
-Rider (`Tools > Create Runnable File`) run the same command on the active editor. See
-[docs/cli.md](docs/cli.md#bundle).
+Syntax errors stop the bundle, and `--runtime` or `BASICODE_RUNTIME` chooses the runtime. With no
+runtime file, the CLI bundles itself when it was published self-contained and single-file, so the
+editors — VS Code (`BASICODE: Create Runnable File`), Visual Studio (`Tools > Create Runnable File
+(BASICODE)`) and Rider (`Tools > Create Runnable File`) — always build a native executable for the
+platform they are running on. See [docs/cli.md](docs/cli.md#bundle).
 
 ## FreeBSD quick start
 

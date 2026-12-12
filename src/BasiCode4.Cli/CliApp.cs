@@ -1,3 +1,4 @@
+using System.Reflection;
 using System.Text;
 using System.Text.Json;
 using BasiCode4.Core;
@@ -213,21 +214,34 @@ public static class CliApp
             return 2;
         }
 
-        var runtime = GetOptionValue(args, "--runtime") ?? Environment.GetEnvironmentVariable("BASICODE_RUNTIME");
-        if (string.IsNullOrWhiteSpace(runtime))
-        {
-            runtime = Path.Combine(
-                AppContext.BaseDirectory,
-                OperatingSystem.IsWindows() ? "basicode-runtime.exe" : "basicode-runtime");
-        }
+        var runtimeIdentifier = RuntimeLocator.CurrentRuntimeIdentifier();
+        var baseDirectory = AppContext.BaseDirectory;
+        var processPath = Environment.ProcessPath;
+        var entryAssembly = RuntimeLocator.EntryAssemblyPath();
+        var runtime = RuntimeLocator.Find(
+            GetOptionValue(args, "--runtime"),
+            Environment.GetEnvironmentVariable("BASICODE_RUNTIME"),
+            baseDirectory,
+            processPath,
+            entryAssembly,
+            runtimeIdentifier);
 
-        if (!File.Exists(runtime))
+        if (runtime is null || !File.Exists(runtime))
         {
-            error.WriteLine($"Runtime not found: {runtime}");
-            error.WriteLine("Create one for this platform, then pass --runtime or set BASICODE_RUNTIME:");
-            error.WriteLine("  dotnet publish src/BasiCode4.Cli -r <rid> --self-contained -p:PublishSingleFile=true");
+            error.WriteLine($"Runtime not found: {runtime ?? RuntimeLocator.ExecutableName}");
+            error.WriteLine("Searched:");
+            foreach (var candidate in RuntimeLocator.ImplicitCandidates(baseDirectory, processPath, entryAssembly, runtimeIdentifier))
+            {
+                error.WriteLine("  " + candidate);
+            }
+
+            error.WriteLine("Publish a self-contained CLI for this platform (it is its own runtime):");
+            error.WriteLine(
+                $"  dotnet publish src/BasiCode4.Cli -r {runtimeIdentifier} --self-contained -p:PublishSingleFile=true -o <dir>");
             return 2;
         }
+
+        output.WriteLine($"Runtime: {runtime}");
 
         var loaded = BasicSource.LoadFile(file);
         ReportDiagnostics(loaded.Diagnostics, error);

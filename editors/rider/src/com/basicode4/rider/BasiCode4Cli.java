@@ -1,7 +1,11 @@
 package com.basicode4.rider;
 
+import com.intellij.openapi.util.SystemInfoRt;
+
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
 
 final class BasiCode4Cli {
     private BasiCode4Cli() {
@@ -13,14 +17,37 @@ final class BasiCode4Cli {
             return configured;
         }
 
-        String local = System.getenv("LOCALAPPDATA");
-        if (local != null && !local.isBlank()) {
-            Path installed = Path.of(local, "BasiCode4", "basicode.exe");
+        for (Path installed : perUserInstalls()) {
             if (Files.isRegularFile(installed)) {
                 return installed.toString();
             }
         }
 
         return "basicode";
+    }
+
+    /** The per-user install locations used by the documentation, most specific first. */
+    private static List<Path> perUserInstalls() {
+        List<Path> installs = new ArrayList<>();
+
+        String localAppData = System.getenv("LOCALAPPDATA");
+        if (localAppData != null && !localAppData.isBlank()) {
+            installs.add(Path.of(localAppData, "BasiCode4", "basicode.exe"));
+        }
+
+        String home = System.getProperty("user.home");
+        if (home != null && !home.isBlank()) {
+            if (SystemInfoRt.isMac) {
+                installs.add(Path.of(home, "Library", "Application Support", "BasiCode4", "basicode"));
+            } else if (SystemInfoRt.isUnix) {
+                String dataHome = System.getenv("XDG_DATA_HOME");
+                Path share = dataHome != null && !dataHome.isBlank()
+                        ? Path.of(dataHome)
+                        : Path.of(home, ".local", "share");
+                installs.add(share.resolve("BasiCode4").resolve("basicode"));
+            }
+        }
+
+        return installs;
     }
 }

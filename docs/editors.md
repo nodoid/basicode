@@ -1,20 +1,26 @@
 # Editor installation
 
-All three integrations call the same `basicode` CLI. Install and publish it first:
+All three integrations call the same `basicode` CLI and use it as the bundling runtime. Publish it
+self-contained and single-file for the machine's platform first:
 
 ```bash
-dotnet publish src/BasiCode4.Cli -c Release -o "$HOME/.local/bin/basicode"
+dotnet publish src/BasiCode4.Cli -c Release -r osx-arm64 --self-contained \
+  -p:PublishSingleFile=true -o "$HOME/Library/Application Support/BasiCode4"
 ```
 
 On Windows:
 
 ```powershell
-dotnet publish src/BasiCode4.Cli -c Release -o "$env:LOCALAPPDATA\BasiCode4"
+dotnet publish src/BasiCode4.Cli -c Release -r win-x64 --self-contained `
+  -p:PublishSingleFile=true -o "$env:LOCALAPPDATA\BasiCode4"
 $env:PATH += ";$env:LOCALAPPDATA\BasiCode4"
 ```
 
-Verify with `basicode version`. If the executable is not on `PATH`, point the integration at it
-using the setting or environment variable described below.
+Use `osx-x64`, `linux-x64`, `linux-arm64`, `win-arm64` instead of `osx-arm64`/`win-x64` to match the
+machine. That single file is the CLI and the runtime that **Create Runnable File** bundles with, so
+no separate runtime download is needed and the output always targets the platform the editor runs
+on. Verify with `basicode version`. If the executable is not in the per-user location or on `PATH`,
+point the integration at it using the setting or environment variable described below.
 
 ## VS Code
 
@@ -46,9 +52,10 @@ configuration with the active file. Commands `BASICODE: Run File`, `BASICODE: Ch
 `BASICODE: Create Runnable File` are also available in the Command Palette.
 
 `BASICODE: Create Runnable File` saves the document and runs `basicode bundle`, writing a
-self-contained executable next to the source (`.exe` for a Windows runtime). Select the runtime with
-`basiCode4.runtimePath`; with no setting the CLI uses `BASICODE_RUNTIME` or `basicode-runtime`
-beside itself. A notification reports the output file and offers to reveal it.
+self-contained executable for the host platform next to the source (`.exe` on Windows). Select the
+runtime with `basiCode4.runtimePath`; with no setting the CLI uses `BASICODE_RUNTIME`, a
+`basicode-runtime` file beside itself, or — as installed here — its own single-file build. A
+notification reports the output file and offers to reveal it.
 
 ## Visual Studio 2022 and 2026
 
@@ -77,9 +84,10 @@ The CLI is resolved in this order: the `BASICODE_CLI` environment variable, then
 box names the value that was tried.
 
 **Tools > Create Runnable File (BASICODE)** saves the active file and runs `basicode bundle` on it,
-producing the runnable file next to the program from the default runtime beside the CLI
-(`basicode-runtime.exe`). The command output goes to the **BasiCode4** pane and the exit status to
-the status bar. A failed bundle adds its diagnostics to the pane; only a missing CLI raises a dialog.
+producing a Windows executable next to the program. The runtime is the CLI's own self-contained
+build, a `basicode-runtime.exe` beside it, or the one named by `BASICODE_RUNTIME`. The command
+output goes to the **BasiCode4** pane and the exit status to the status bar. A failed bundle adds
+its diagnostics to the pane; only a missing CLI raises a dialog.
 
 Because the extension contains a VSPackage, its VSIX is built on Windows with MSBuild:
 
@@ -117,11 +125,14 @@ The plugin provides:
 - save-time `basicode check`; failures appear as a **BASICODE portability check** notification.
 
 The plugin finds the CLI in this order: the `BASICODE_CLI` environment variable, the per-user
-`%LOCALAPPDATA%\BasiCode4\basicode.exe` install, then `basicode` on `PATH`. Restart Rider after
-changing `BASICODE_CLI`. Bundling uses the runtime named by `BASICODE_RUNTIME`, otherwise
-`basicode-runtime[.exe]` beside the CLI. The plugin is compiled
-directly against Rider's bundled platform jars, so it needs no Gradle download; rebuild it after a
-major Rider upgrade if the platform API changes.
+install (`%LOCALAPPDATA%\BasiCode4\basicode.exe` on Windows, `~/Library/Application
+Support/BasiCode4/basicode` on macOS, `$XDG_DATA_HOME/BasiCode4/basicode` or
+`~/.local/share/BasiCode4/basicode` on Linux), then `basicode` on `PATH`. Restart Rider after
+changing `BASICODE_CLI`. Bundling uses the runtime named by `BASICODE_RUNTIME`, otherwise a
+`basicode-runtime[.exe]` beside the CLI, otherwise the CLI's own single-file build, so
+**Tools > Create Runnable File** produces a native executable for the platform Rider runs on. The
+plugin is compiled directly against Rider's bundled platform jars, so it needs no Gradle download;
+rebuild it after a major Rider upgrade if the platform API changes.
 
 ## Visual Studio Code debugging
 

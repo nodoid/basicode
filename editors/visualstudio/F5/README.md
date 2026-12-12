@@ -24,8 +24,12 @@ The extension tries, in order:
 Install the CLI to the default location:
 
 ```powershell
-dotnet publish src\BasiCode4.Cli -c Release -o "$env:LOCALAPPDATA\BasiCode4"
+dotnet publish src\BasiCode4.Cli -c Release -r win-x64 --self-contained `
+  -p:PublishSingleFile=true -o "$env:LOCALAPPDATA\BasiCode4"
 ```
+
+That single file is also the runtime **Tools > Create Runnable File (BASICODE)** bundles with, so
+the command produces a Windows `.exe` without any extra runtime download.
 
 Or set a path for the current user and restart Visual Studio:
 

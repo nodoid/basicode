@@ -118,8 +118,15 @@ launcher named after the output directory; only `dotnet` is needed on the target
 existing non-empty output directory is never overwritten (`exit 2`).
 
 - The program is loaded and validated first; errors exit 1 and no file is written.
-- `--runtime` selects the runtime, otherwise `BASICODE_RUNTIME`, otherwise `basicode-runtime`
-  (`basicode-runtime.exe`) next to the CLI.
+- `--runtime` selects the runtime, otherwise `BASICODE_RUNTIME`. With neither set, the CLI looks
+  for `basicode-runtime` (`basicode-runtime.exe`) next to itself and in `runtimes/<rid>/` beside
+  itself, where `<rid>` is the runtime identifier of the machine running the CLI (`osx-arm64`,
+  `win-x64`, `linux-arm64`, …).
+- With no runtime file anywhere, the CLI bundles itself: a self-contained, single-file build already
+  contains the interpreter, so `basicode bundle` needs nothing else on the machine. The editors
+  install the CLI that way, which is why **Create Runnable File** in Visual Studio and Rider always
+  produces a binary for the platform they are running on. A framework-dependent build (a plain
+  `dotnet publish` without `-r`) falls back to the launcher directory described above.
 - `-o`/`--output` sets the destination; the default is the program name beside the source, with
   `.exe` when the runtime is a Windows executable.
 - The output is made executable on macOS. Arguments passed to the bundled file are ignored.
@@ -170,11 +177,14 @@ dotnet run --project src/BasiCode4.Cli -- bundle examples/hello.bas \
   --runtime dist/runtimes/osx-arm64/basicode
 ```
 
-To put the CLI on `PATH`:
+To install the CLI, publish it self-contained for the machine's runtime identifier:
 
 ```bash
-dotnet publish src/BasiCode4.Cli -c Release -o "$HOME/.local/bin/basicode"
+dotnet publish src/BasiCode4.Cli -c Release -r osx-arm64 --self-contained \
+  -p:PublishSingleFile=true -o "$HOME/.local/share/BasiCode4"
 ```
 
 `BasiCode4.Cli.csproj` sets `AssemblyName` to `basicode`, so the publish directory contains the
-executable directly.
+executable directly. Use `osx-x64`, `linux-x64`, `linux-arm64`, `win-x64` or `win-arm64` to match
+the machine (`basicode.exe` on Windows). That single file is both the CLI and the runtime used by
+`basicode bundle`, so **Create Runnable File** works in every editor without an extra download.
