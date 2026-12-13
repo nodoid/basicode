@@ -23,7 +23,17 @@ final class BasiCode4Cli {
             }
         }
 
-        return "basicode";
+        return executableName();
+    }
+
+    /** The CLI file name on this host, so a PATH lookup finds the platform executable. */
+    static String executableName() {
+        return SystemInfoRt.isWindows ? "basicode.exe" : "basicode";
+    }
+
+    static boolean isResolved() {
+        String path = path();
+        return path.equals(executableName()) || Files.isRegularFile(Path.of(path));
     }
 
     /** The per-user install locations used by the documentation, most specific first. */

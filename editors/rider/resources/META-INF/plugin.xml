@@ -20,6 +20,11 @@
     <fileDocumentManagerListener implementation="com.basicode4.rider.BasiCode4SaveChecker" />
     <notificationGroup id="BASICODE" displayType="BALLOON" />
     <xdebugger.breakpointType implementation="com.basicode4.rider.BasiCode4BreakpointType" />
+    <backgroundPostStartupActivity implementation="com.basicode4.rider.BasiCode4AutoConfiguration" />
+    <configurationType implementation="com.basicode4.rider.BasiCode4ConfigurationType" />
+    <runConfigurationProducer implementation="com.basicode4.rider.BasiCode4RunConfigurationProducer" />
+    <programRunner implementation="com.basicode4.rider.BasiCode4DebugRunner" />
+    <runLineMarkerContributor language="BASICODE" implementationClass="com.basicode4.rider.BasiCode4RunLineMarkerContributor" />
   </extensions>
 
   <actions>

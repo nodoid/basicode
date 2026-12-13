@@ -128,16 +128,24 @@ The plugin provides:
 - syntax highlighting for line numbers, keywords, built-in functions, variables, numbers, strings,
   `REM` comments, operators and punctuation. Colours are editable under
   **Settings > Editor > Color Scheme > BASICODE**;
+- a `BASICODE` run configuration, which gives a program the IDE's Run and Debug actions: the green
+  run marker in the gutter, the toolbar buttons, and the selected configuration in the run widget.
+  Run executes the host-platform CLI (`basicode`, or `basicode.exe` on Windows) in the Run tool
+  window; Debug starts the same program through the adapter. The configuration is created and
+  selected when a BASICODE file opens, so no setup step is needed;
 - **Tools > Run BASICODE File** and the `F5` shortcut for the active program, with output in a
   dialog (the action is enabled only for BASICODE files);
 - **Tools > Create Runnable File**, which runs `basicode bundle` on the active program and writes a
   self-contained executable next to it, so no CLI or .NET install is needed to run it;
-- **Tools > Debug BASICODE File** (`Shift+F9`), which starts `basicode debug` and talks DAP to it.
-  The IDE's own `F9` line breakpoints are sent with `setBreakpoints`, program output appears in the
+- **Tools > Debug BASICODE File** (`Shift+F9`) or the Debug button, which starts `basicode debug`
+  and talks DAP to it. Breakpoints are sent with `setBreakpoints`, program output appears in the
   **BASICODE: <file>** console, and `continue`, `next`, `stepIn` and `stepOut` are forwarded. The
   session stops at the first breakpoint (`stopOnEntry` is off for Rider); starting it without a
-  breakpoint runs the program to completion. Breakpoint stops and the variables tree have not yet
-  been exercised by hand in the Rider UI — the adapter side of that exchange is covered by tests;
+  breakpoint runs the program to completion. **Tools > Toggle BASICODE Breakpoint** sets a
+  breakpoint directly through `XBreakpointManager`, which is what the plugin does when Rider's own
+  Toggle Breakpoint action refuses a non-.NET file. Verified in the IDE: a session pauses at line
+  1000, the Variables tree lists the machine-independent registers, and step over moves the editor
+  to the next BASIC line;
 - save-time `basicode check`; failures appear as a **BASICODE portability check** notification.
 
 The plugin finds the CLI in this order: the `BASICODE_CLI` environment variable, the per-user

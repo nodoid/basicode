@@ -40,10 +40,14 @@ The first public release of BasiCode4: a BASICODE-3 interpreter, debugger and ed
 - Visual Studio 2026: F9 or **Tools > Toggle BASICODE Breakpoint**, breakpoints stored in
   `%LOCALAPPDATA%\BasiCode4\breakpoints.json`, `BASICODE: paused at line 2 (breakpoint)` in the
   BASICODE pane, F10/F11/Shift+F11 stepping.
-- Rider: **Tools > Debug BASICODE File** (`Shift+F9`) starts a debug session through the same
-  adapter, registers BASICODE line breakpoints with the IDE's F9 action, and forwards resume and
-  step requests over DAP. The session, program output and breakpoint registration are verified;
-  the variables tree and stepping still need a hands-on pass in the Rider UI.
+- Rider: a `BASICODE` run configuration type backs the IDE's own Run and Debug actions — the
+  gutter icon, the toolbar buttons and `F5`/`Shift+F9` — and the configuration is selected when a
+  program opens. Run launches the host-platform CLI (`basicode`, `basicode.exe` on Windows); Debug
+  starts the same program through the DAP adapter. **Tools > Toggle BASICODE Breakpoint** sets a
+  breakpoint without depending on Rider's breakpoint heuristics.
+- Rider debugging is verified in the IDE: the session pauses on a breakpoint at line 1000, the
+  Variables tree lists `A`, `HG`, `HO`, `IN`, `IN$` and `VE`, and step over moves the editor to the
+  next BASIC line.
 
 ### Tests
 

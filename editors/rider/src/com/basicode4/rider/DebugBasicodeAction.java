@@ -29,17 +29,7 @@ public final class DebugBasicodeAction extends AnAction {
         }
 
         try {
-            XDebuggerManager.getInstance(project)
-                    .newSessionBuilder(new XDebugProcessStarter() {
-                        @Override
-                        public @NotNull XDebugProcess start(final @NotNull XDebugSession session) throws ExecutionException {
-                            return new BasiCode4DebugProcess(session, project, file);
-                        }
-                    })
-                    .sessionName("BASICODE: " + file.getName())
-                    // No run configuration backs this session, so the tab must be created explicitly.
-                    .showTab(true)
-                    .startSession();
+            BasiCode4DebugSession.start(project, file);
         } catch (ExecutionException exception) {
             Messages.showErrorDialog(
                     project,
